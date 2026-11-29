@@ -41,6 +41,8 @@ jobs:
         run: node tests/shop-links.js
       - name: Stock first, everything bought goes to Stock, one-tap updates
         run: node tests/stock-flow.js
+      - name: Wishlist
+        run: node tests/wishlist.js "$RUNNER_TEMP/old.html"
       - name: Task pickers, goal steps, Goals tab
         run: node tests/goals-tasks.js "$RUNNER_TEMP/old.html"
       - name: Version was bumped (needed for phones to pick up the update)

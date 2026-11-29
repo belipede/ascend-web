@@ -88,7 +88,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS
     ok(/Bananas/.test(await view(p)), 'bananas stay on the list');
     ok(tr.lines.some(l => l.name === 'Potato chips' && l.cents === 320), 'the extra is in the shop and its spending');
     // 3. Deleting the shop takes its stock back out.
-    await click(p, '[data-act="shopView"][data-id="spend"]');
+    await click(p, '[data-act="shopView"][data-id="list"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
     await click(p, `[data-act="askDelTrip"][data-id="${tr.id}"]`);
     const conf = await p.innerText('[role="alertdialog"]');
     ok(/taken back out/.test(conf) && /Fresh milk 1L/.test(conf), 'delete warning names the stock that comes back out');
@@ -106,7 +106,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS
     await click(p, '[data-act="goShop"]').catch(() => {});
     await p.evaluate(() => {}); await click(p, 'nav.tabs button[data-tab="tasks"]');
     await p.click('button:has-text("Shopping")').catch(() => {}); await p.waitForTimeout(200);
-    await click(p, '[data-act="shopView"][data-id="spend"]');
+    await click(p, '[data-act="shopView"][data-id="list"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
     await click(p, '[data-act="askDelTrip"][data-id="z"]');
     ok(/isn't changed/.test(await p.innerText('[role="alertdialog"]')), 'counted since: warning says stock is not changed');
     await p.click('[role="alertdialog"] button:has-text("Delete shop")'); await p.waitForTimeout(300);
