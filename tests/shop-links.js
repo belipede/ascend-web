@@ -1,5 +1,5 @@
 // Shopping list <-> stock links: quick add keeps suggestions, in-store adds, quantities at the till,
-// deleting a shop takes its stock back, Ran out, and the Track it suggestion.
+// deleting a shop takes its stock back, running out, and the Track it suggestion.
 // Run: node tests/shop-links.js   (Playwright + Chromium, simulated iPhone, fixed clock in Singapore time)
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -123,13 +123,11 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS
     await click(p, '[data-act="shopView"][data-id="stock"]');
     const v = await view(p);
     ok(/You buy Wholemeal bread often/.test(v) && /3 shops in 3 weeks/.test(v) && /about 1 a week/.test(v), 'bread bought 3 weeks running: Track it suggestion with ~1 a week');
-    ok(await p.$('[data-act="shopOut"][data-id="yog"]') !== null, 'tracked item with stock has a Ran out button');
+    ok(await p.$('[data-act="stockStep"][data-id="yog"][data-v="-1"]') !== null, 'tracked item with stock has a one-tap minus');
     await shot(p, '3-stock-hint');
-    await p.evaluate(() => document.querySelector('[data-act="shopOut"][data-id="milk"]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(150);
-    await shot(p, '4-stock-ran-out');
-    await click(p, '[data-act="shopOut"][data-id="yog"]');
+    await click(p, '[data-act="stockStep"][data-id="yog"][data-v="-1"]');
     const y = await item(p, 'yog');
-    ok(y.stock === 0 && y.stockOn === N(20), 'Ran out sets stock to 0 today');
+    ok(y.stock === 0 && y.stockOn === N(20), 'minus to 0 sets stock to 0 today');
     await click(p, '[data-act="shopView"][data-id="list"]');
     ok(/Greek yoghurt/.test(await view(p)), 'yoghurt is now on the list');
     await click(p, '[data-act="shopView"][data-id="stock"]');
