@@ -174,14 +174,14 @@ const FRI = '2026-11-20T18:30:00+08:00';
     const d = seed(); d.shop.items = [it('m', 'Milk', 'dairy', 300, { rate: 7, stock: 3, stockOn: '2026-10-31' })];
     const { ctx, p } = await phone(b, '2026-11-02T08:00:00-05:00', d, 'America/New_York');
     await click(p, 'nav.tabs button[data-tab="tasks"]'); await click(p, '[data-act="tasksView"][data-id="shop"]'); await click(p, '[data-act="shopView"][data-id="stock"]');
-    ok(/About 1 left · 1 day/.test(await view(p)), 'two calendar days used across the clock change (3 − 2 = 1)');
+    ok(/1 day left/.test(await view(p)) && /\b1\b/.test(await p.innerText('.qstep b')), 'two calendar days used across the clock change (3 − 2 = 1)');
     errs.push(...p.errs); await ctx.close();
   }
   // 9. Empty state, and switching back to To do.
   {
     const d = seed(); delete d.shop;
     const { ctx, p } = await phone(b, FRI, d);
-    await click(p, 'nav.tabs button[data-tab="tasks"]'); await click(p, '[data-act="tasksView"][data-id="shop"]');
+    await click(p, 'nav.tabs button[data-tab="tasks"]'); await click(p, '[data-act="tasksView"][data-id="shop"]'); await click(p, '[data-act="shopView"][data-id="list"]');
     ok(/Your list is empty/.test(await view(p)), 'empty shopping list explains what to do');
     ok(!('shop' in await stored(p)), 'opening Shopping alone doesn\'t add data');
     await click(p, '[data-act="tasksView"][data-id="todo"]');
