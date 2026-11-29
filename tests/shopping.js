@@ -144,7 +144,7 @@ const FRI = '2026-11-20T18:30:00+08:00';
   // 6. Spending: week, month, categories, budget, delete a shop.
   {
     const { ctx, p } = await phone(b, FRI);
-    await click(p, '[data-act="goShop"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
+    await click(p, '[data-act="goShop"]'); await click(p, '[data-act="shopView"][data-id="list"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
     let v = await view(p);
     ok(/This week\s*\$5\.60/.test(v) && /November\s*\$27\.70/.test(v), 'this week $5.60, November $27.70 (October not counted)');
     ok(/Meat & fish\s*\$15\.80/.test(v) && !/Pantry/.test(v), 'month by category');
@@ -165,7 +165,7 @@ const FRI = '2026-11-20T18:30:00+08:00';
   // 7. Month boundary: on 1 Dec, November shops don't count.
   {
     const { ctx, p } = await phone(b, '2026-12-01T08:00:00+08:00');
-    await click(p, 'nav.tabs button[data-tab="tasks"]'); await click(p, '[data-act="tasksView"][data-id="shop"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
+    await click(p, 'nav.tabs button[data-tab="tasks"]'); await click(p, '[data-act="tasksView"][data-id="shop"]'); await click(p, '[data-act="shopView"][data-id="list"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
     ok(/December\s*\$0\.00/.test(await view(p)), '1 December: month total starts at $0');
     errs.push(...p.errs); await ctx.close();
   }

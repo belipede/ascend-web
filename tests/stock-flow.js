@@ -53,7 +53,7 @@ const shot = async (p, name, full) => { if (SHOTS) await p.screenshot({ path: `$
     const { ctx, p } = await phone(b, S0);
     await click(p, 'nav.tabs button[data-tab="tasks"]'); await click(p, '[data-act="tasksView"][data-id="shop"]');
     const segs = await p.$$eval('[data-act="shopView"]', a => a.map(x => x.dataset.id));
-    ok(segs.join() === 'stock,list,spend', 'tabs read Stock, List, Spending: ' + segs.join());
+    ok(segs.join() === 'stock,list,wish', 'tabs read Stock, List, Wishlist: ' + segs.join());
     ok(await p.getAttribute('[data-act="shopView"][data-id="stock"]', 'aria-pressed') === 'true', 'Shopping opens on Stock');
     await shot(p, '1-stock-first', true);
     await p.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.shop.cart = { card: true }; localStorage.setItem(k, JSON.stringify(s)); }, LS);
@@ -85,7 +85,7 @@ const shot = async (p, name, full) => { if (SHOTS) await p.screenshot({ path: `$
     ok(/At home\s*3/i.test(v) && /Birthday card/.test(v) && /batteries/.test(v) && /Jasmine rice/.test(v), 'Stock shows them under At home');
     await p.evaluate(() => document.querySelector('.toast')?.remove()); await shot(p, '3-stock-after-shop', true);
     // Delete the shop: counts come back out.
-    await click(p, '[data-act="shopView"][data-id="spend"]');
+    await click(p, '[data-act="shopView"][data-id="list"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
     await click(p, `[data-act="askDelTrip"][data-id="${tr.id}"]`);
     ok(/batteries/.test(await p.innerText('[role="alertdialog"]')), 'delete warning names the untracked items too');
     await p.click('[role="alertdialog"] button:has-text("Delete shop")'); await p.waitForTimeout(300);
