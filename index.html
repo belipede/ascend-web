@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Caveat:wght@500;700&family=Patrick+Hand&display=swap">
 <style>
 /* Layout: single phone column, sticky date header, fixed bottom tab bar; items are quiet rows, the goal link is the one secondary line. */
 :root {
@@ -314,27 +314,59 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .seg { display: inline-flex; margin-top: 14px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--line) 70%, transparent); gap: 2px; }
 .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 9px; min-height: 34px; cursor: pointer; }
 .seg.tvseg { display: flex; } .seg.tvseg button { flex: 1 1 auto; padding: 6px 6px; white-space: nowrap; }
-.ptabs { display: flex; gap: 8px; overflow-x: auto; margin: 14px -16px 0; padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+.nb { --nb-paper: #fbf7ee; --nb-desk: #efe7d6; --nb-ink: #2b2b2b; --nb-soft: #6b6359; --nb-rule: #c9d8ea; --nb-margin: #e8a3a3; --nb-blue: #1f4e9c; --nb-tape: rgba(236, 214, 150, .78); --nb-card: #fffdf7; --nb-line: 44px;
+  --hand: "Caveat", "Patrick Hand", "Bradley Hand", cursive; --neat: "Patrick Hand", "Caveat", cursive; margin-top: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nb { --nb-paper: #1f1e1b; --nb-desk: #151513; --nb-ink: #ece6da; --nb-soft: #a59c8f; --nb-rule: #33404f; --nb-margin: #6a3a3a; --nb-blue: #8fb3ff; --nb-tape: rgba(150, 128, 72, .6); --nb-card: #2a2825; } }
+:root[data-theme="dark"] .nb { --nb-paper: #1f1e1b; --nb-desk: #151513; --nb-ink: #ece6da; --nb-soft: #a59c8f; --nb-rule: #33404f; --nb-margin: #6a3a3a; --nb-blue: #8fb3ff; --nb-tape: rgba(150, 128, 72, .6); --nb-card: #2a2825; }
+/* Divider tabs along the top of the notebook */
+.ptabs { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px 0; scrollbar-width: none; scroll-padding-inline: 16px; }
 .ptabs::-webkit-scrollbar { display: none; }
-.ptabs button { flex: none; scroll-snap-align: start; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 1px; min-height: 48px; max-width: 180px; padding: 6px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
-.ptabs button b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ptabs button small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ptabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.ptabs button[aria-selected="true"] small { color: color-mix(in srgb, var(--accent-ink) 80%, transparent); }
+.ptabs button { flex: none; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 0; min-height: 48px; max-width: 170px; padding: 5px 14px 6px; border: 0; border-radius: 12px 12px 0 0; background: var(--tab, #f3e3b3); color: var(--nb-ink); cursor: pointer; box-shadow: inset 0 -6px 8px -6px rgba(0,0,0,.18); transform: translateY(4px); transition: transform .15s; }
+.ptabs button.c1 { --tab: #d9e6f5; } .ptabs button.c2 { --tab: #f4d4d0; } .ptabs button.c3 { --tab: #d8ecd9; }
+.ptabs button b { font-family: var(--hand); font-size: 22px; font-weight: 700; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptabs button small { font-size: 11px; color: var(--nb-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ptabs button[aria-selected="true"] { background: var(--nb-paper); transform: none; box-shadow: 0 -2px 6px rgba(0,0,0,.06); }
+.ptabs button.past:not([aria-selected="true"]) { opacity: .65; }
+.ptabs .padd { justify-content: center; color: var(--nb-blue); background: transparent; box-shadow: none; font-family: var(--hand); font-size: 22px; font-weight: 700; border: 1.5px dashed color-mix(in srgb, var(--nb-soft) 60%, transparent); border-bottom: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ptabs button:not([aria-selected="true"]):not(.padd) { background: color-mix(in srgb, var(--tab, #f3e3b3) 22%, #24231f); } }
+:root[data-theme="dark"] .ptabs button:not([aria-selected="true"]):not(.padd) { background: color-mix(in srgb, var(--tab, #f3e3b3) 22%, #24231f); }
+/* The page: paper, red margin line, ruled lines */
+.nbpage { position: relative; background-color: var(--nb-paper); color: var(--nb-ink); padding: 14px 14px 0 46px; border-radius: 0 4px 4px 4px; box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 8px 24px rgba(0,0,0,.06);
+  background-image: linear-gradient(90deg, transparent 32px, var(--nb-margin) 32px, var(--nb-margin) 33.5px, transparent 33.5px); }
+.nbpage.nbempty { border-radius: 4px; padding-top: 18px; }
+.phead .ptop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.phead h2 { margin: 0; font-family: var(--hand); font-size: 38px; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; color: var(--nb-ink); }
+.nbedit { font-family: var(--hand); font-size: 21px; font-weight: 700; color: var(--nb-blue); background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
+.phead .pwhen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--nb-soft); margin: 2px 0 0; }
+.phead .pwhen .chip { background: color-mix(in srgb, var(--nb-blue) 14%, transparent); color: var(--nb-blue); }
+.phead .pwhen .chip.auto { background: color-mix(in srgb, var(--nb-soft) 18%, transparent); color: var(--nb-soft); }
+.pnote { position: relative; margin: 18px 4px 6px -12px; padding: 12px 14px 10px; background: var(--nb-card); font-family: var(--neat); font-size: 18px; line-height: 1.4; color: var(--nb-ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); transform: rotate(-.6deg); border-radius: 2px; overflow-wrap: anywhere; }
+.pnote .tape { position: absolute; top: -10px; left: 38%; width: 72px; height: 20px; background: var(--nb-tape); transform: rotate(-3deg); }
+.nbprog { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-family: var(--hand); font-size: 21px; color: var(--nb-soft); }
+.nbprog .pbar { flex: 1; height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--nb-rule) 70%, transparent); overflow: hidden; }
+.nbprog .pbar i { display: block; height: 100%; background: var(--nb-blue); border-radius: 99px; transition: width .3s; }
+.nbadd { display: flex; align-items: center; gap: 8px; min-height: var(--nb-line); margin-top: 6px; border-bottom: 1px solid var(--nb-rule); }
+.nbadd > span { font-family: var(--hand); font-size: 26px; font-weight: 700; color: var(--nb-blue); width: 18px; margin-left: -26px; text-align: center; }
+.nbadd input { font-family: var(--hand); font-size: 23px; background: transparent; border: 0; border-radius: 0; padding: 0 2px; min-height: 42px; color: var(--nb-ink); }
+.nbadd input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--nb-blue); }
+.nbbtn { font-family: var(--hand); font-size: 22px; font-weight: 700; color: var(--nb-blue); background: transparent; border: 1.5px dashed var(--nb-blue); border-radius: 16px; padding: 0 14px; min-height: 36px; cursor: pointer; }
+.nbh { margin: 14px 0 0; min-height: var(--nb-line); display: flex; align-items: flex-end; gap: 8px; padding-bottom: 2px; border-bottom: 1px solid var(--nb-rule); font-family: var(--hand); font-size: 27px; font-weight: 700; color: var(--nb-blue); line-height: 1.2; }
+.nbh small { font-size: 18px; color: var(--nb-soft); font-weight: 500; }
+.nbtxt { font-family: var(--neat); font-size: 18px; line-height: 1.5; color: var(--nb-soft); margin: 10px 0; }
+.nbempty .nbbtn { margin: 6px 0 4px; }
+.nbrow { display: flex; align-items: center; gap: 6px; min-height: var(--nb-line); border-bottom: 1px solid var(--nb-rule); }
+.nbbox { flex: none; width: 44px; height: 44px; margin-left: -48px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+.nbbox span { width: 22px; height: 22px; border: 2px solid var(--nb-ink); border-radius: 3px 5px 3px 4px; transform: rotate(-2deg); display: grid; place-items: center; font-family: var(--hand); font-size: 30px; font-weight: 700; line-height: 0; color: var(--nb-blue); opacity: .8; }
+.nbrow.done .nbbox span { border-color: var(--nb-soft); }
+.nbitem { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; text-align: left; font: inherit; color: var(--nb-ink); background: none; border: 0; padding: 6px 0 4px; min-height: 44px; cursor: pointer; }
+.nbname { font-family: var(--hand); font-size: 25px; font-weight: 500; line-height: 1.15; overflow-wrap: anywhere; }
+.nbqty { font-family: var(--hand); font-size: 23px; font-weight: 700; color: var(--nb-blue); }
+.nbnote { font-family: var(--neat); font-size: 16px; color: var(--nb-soft); overflow-wrap: anywhere; }
+.nbnote::before { content: "— "; }
+.nbrow.done .nbname, .nbrow.done .nbqty { color: var(--nb-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--nb-blue) 70%, transparent); text-decoration-thickness: 2px; }
+.pacts { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
+.nbfill { height: calc(var(--nb-line) * 2); margin: 0 -14px 0 -46px; background-image: linear-gradient(90deg, transparent 32px, var(--nb-margin) 32px, var(--nb-margin) 33.5px, transparent 33.5px), repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--nb-line) - 1px), var(--nb-rule) calc(var(--nb-line) - 1px), var(--nb-rule) var(--nb-line)); }
 #pl-n { font-family: inherit; font-size: 16px; min-height: 84px; }
-.ptabs button.past:not([aria-selected="true"]) { opacity: .7; }
-.ptabs .padd { justify-content: center; color: var(--accent); font-weight: 600; border-style: dashed; }
-.phead { margin-top: 12px; gap: 0; }
-.phead .ptop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.phead h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
-.phead .pwhen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--muted); margin: 4px 0 0; }
-.phead .pnote { margin: 10px 0 0; font-size: 14px; color: var(--ink); background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
-.pbar { height: 6px; border-radius: 99px; background: var(--line); margin-top: 12px; overflow: hidden; }
-.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
-.phead .hint { margin: 6px 0 0; }
-.row .stat.pqty { font-size: 15px; font-weight: 700; color: var(--ink); }
-.pacts { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; }
-.pghost { font-size: 44px; line-height: 1; margin-bottom: 6px; }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .two-col label, .two-col input { min-width: 0; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .ghead .now { margin-left: 6px; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--accent); background: var(--accent-soft); padding: 1px 8px; border-radius: 99px; }
@@ -439,7 +471,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.14.0-web";
+  const VERSION = "v1.14.1-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -2005,26 +2037,28 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     s = s.trim().slice(0, 80); if (!s) return null;
     return { name: s, qty: Math.min(999, Math.max(1, qty || 1)), ...(note ? { note } : {}) };
   }
+  // Packing looks like a page in a paper notebook (same look as Ben's Sermon Notes app):
+  // lined paper with a red margin, handwriting, a taped-in remarks note and ink ticks.
   function packRow(i) {
-    return `<div class="row slim ${i.done ? "done" : ""}"><button type="button" class="check cart" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}, ${i.done ? "packed" : "not packed"}. Tap to change." data-act="packTick" data-id="${i.id}">${ICON_CHECK}</button>
-      <button type="button" class="rowmain" data-act="openForm" data-form="pitem:${i.id}" aria-label="Change ${esc(i.name)}"><span class="main"><span class="title" style="display:block">${esc(i.name)}</span>${i.note ? `<span class="sub"><span>${esc(i.note)}</span></span>` : ""}</span>
-      <span class="stat pqty">${i.qty > 1 ? `×${i.qty}` : ""}</span></button></div>`;
+    return `<div class="nbrow${i.done ? " done" : ""}"><button type="button" class="nbbox" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}, ${i.done ? "packed" : "not packed"}. Tap to change." data-act="packTick" data-id="${i.id}"><span aria-hidden="true">${i.done ? "✓" : ""}</span></button>
+      <button type="button" class="nbitem" data-act="openForm" data-form="pitem:${i.id}" aria-label="Change ${esc(i.name)}"><span class="nbname">${esc(i.name)}</span>${i.qty > 1 ? `<span class="nbqty">×${i.qty}</span>` : ""}${i.note ? `<span class="nbnote">${esc(i.note)}</span>` : ""}</button></div>`;
   }
   function renderPack() {
     const L = packOrder(), cur = packCur();
-    if (!L.length) return `<div class="wempty"><div class="pghost" aria-hidden="true">🧳</div><h3>Start a packing list</h3><p class="hint">Make one list per trip, camp or outing, with its dates and remarks. Add what to bring with how many, then tick things off as they go in the bag.</p><button type="button" class="btn" data-act="openForm" data-form="plist">New packing list</button></div>`;
+    if (!L.length) return `<div class="nb"><section class="nbpage nbempty"><p class="nbh">Start a packing list</p><p class="nbtxt">One page per trip, camp or outing, with its dates and remarks. Write what to bring and how many, then tick things off as they go in the bag.</p><button type="button" class="nbbtn" data-act="openForm" data-form="plist">+ New packing list</button><div class="nbfill" aria-hidden="true"></div></section></div>`;
     const t = today();
-    let h = `<div class="ptabs" role="tablist" aria-label="Packing lists">${L.map(l => { const n = l.items.length, d = l.items.filter(i => i.done).length, on = l === cur; return `<button type="button" role="tab" aria-selected="${on}" data-act="packSel" data-id="${l.id}" class="${l.from && (l.to || l.from) < t ? "past" : ""}"><b>${esc(l.title)}</b><small>${l.from ? shortDay(l.from) + (l.to ? "–" + shortDay(l.to) : "") : "No date"}${n ? ` · ${d}/${n}` : ""}</small></button>`; }).join("")}<button type="button" class="padd" data-act="openForm" data-form="plist" aria-label="New packing list">+ New</button></div>`;
+    let h = `<div class="nb"><div class="ptabs" role="tablist" aria-label="Packing lists">${L.map((l, k) => { const n = l.items.length, d = l.items.filter(i => i.done).length, on = l === cur; return `<button type="button" role="tab" aria-selected="${on}" data-act="packSel" data-id="${l.id}" class="c${k % 4}${l.from && (l.to || l.from) < t ? " past" : ""}"><b>${esc(l.title)}</b><small>${l.from ? shortDay(l.from) + (l.to ? "–" + shortDay(l.to) : "") : "No date"}${n ? ` · ${d}/${n}` : ""}</small></button>`; }).join("")}<button type="button" class="padd" data-act="openForm" data-form="plist" aria-label="New packing list">+ New</button></div>`;
     const n = cur.items.length, d = cur.items.filter(i => i.done).length, pct = n ? Math.round(d / n * 100) : 0;
-    h += `<section class="phead card"><div class="ptop"><h2>${esc(cur.title)}</h2><button type="button" class="mini" data-act="openForm" data-form="plist:${cur.id}">Edit</button></div>
-      ${cur.from ? `<p class="sub pwhen">${packWhen(cur)}</p>` : ""}${cur.note ? `<p class="pnote">${esc(cur.note).replace(/\n/g, "<br>")}</p>` : ""}
-      ${n ? `<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="Packed"><i style="width:${pct}%"></i></div><p class="hint">${d === n ? "All packed. Have a good trip! 🎉" : `${d} of ${n} packed`}</p>` : ""}</section>`;
-    h += `<form class="shopadd" data-form="packquick"><label for="pq" style="flex:1"><span class="sr" hidden>Add to ${esc(cur.title)}</span><input id="pq" name="q" placeholder="Add: socks x5, the thin ones" maxlength="200" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Add</button></form>`;
+    h += `<section class="nbpage phead"><div class="ptop"><h2>${esc(cur.title)}</h2><button type="button" class="nbedit" data-act="openForm" data-form="plist:${cur.id}">Edit</button></div>
+      ${cur.from ? `<p class="pwhen">${packWhen(cur)}</p>` : ""}
+      ${cur.note ? `<div class="pnote"><i class="tape" aria-hidden="true"></i>${esc(cur.note).replace(/\n/g, "<br>")}</div>` : ""}
+      ${n ? `<p class="nbprog"><span>${d === n ? "All packed. Have a good trip! 🎉" : `${d} of ${n} packed`}</span><span class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="Packed"><i style="width:${pct}%"></i></span></p>` : ""}
+      <form class="nbadd" data-form="packquick"><span aria-hidden="true">+</span><label for="pq" style="flex:1"><span class="sr" hidden>Add to ${esc(cur.title)}</span><input id="pq" name="q" placeholder="socks x5, the thin ones" maxlength="200" autocomplete="off" enterkeyhint="done"></label><button class="nbbtn" type="submit">Add</button></form>`;
     const todo = cur.items.filter(i => !i.done), done = cur.items.filter(i => i.done);
-    if (!n) h += `<div class="list" style="margin-top:16px"><div class="empty">Nothing on this list yet. Type above, like "t-shirts x4" or "charger, the long cable". Tap an item to change it.</div></div>`;
-    if (todo.length) h += `<h2 class="ghead">To pack<span class="cnt">${todo.length}</span></h2><div class="list">${todo.map(packRow).join("")}</div>`;
-    if (done.length) h += `<h2 class="ghead">Packed<span class="cnt">${done.length}</span></h2><div class="list">${done.map(packRow).join("")}</div>`;
-    h += `<div class="pacts">${done.length ? `<button type="button" class="mini" data-act="packReset">Untick all</button>` : ""}${n ? `<button type="button" class="mini" data-act="packCopy">Copy for another trip</button>` : ""}</div>`;
+    if (!n) h += `<p class="nbtxt nbhint">Nothing on this page yet. Write above, like "t-shirts x4" or "charger, the long cable". Tap an item to change it.</p>`;
+    if (todo.length) h += `<p class="nbh">To pack <small>${todo.length}</small></p>${todo.map(packRow).join("")}`;
+    if (done.length) h += `<p class="nbh">Packed <small>${done.length}</small></p>${done.map(packRow).join("")}`;
+    h += `<div class="pacts">${done.length ? `<button type="button" class="nbedit" data-act="packReset">Untick all</button>` : ""}${n ? `<button type="button" class="nbedit" data-act="packCopy">Copy for another trip</button>` : ""}</div><div class="nbfill" aria-hidden="true"></div></section></div>`;
     return h;
   }
   function packListForm(l) {

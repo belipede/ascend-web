@@ -87,7 +87,7 @@ const openPack = async p => { await tab(p, 'tasks'); await click(p, '[data-act="
     await openPack(p);
     ok(/Start a packing list/.test(await p.innerText('#view')), 'empty state explains what to do');
     ok((await p.getAttribute('#fab', 'data-form')) === 'plist', 'the + button makes a new list when there is none');
-    await click(p, '.wempty [data-form="plist"]');
+    await click(p, '.nbempty [data-form="plist"]');
     await p.fill('#pl-t', 'Penang'); await p.fill('#pl-f', day(10)); await p.fill('#pl-to', day(7)); await p.fill('#pl-n', 'Book Grab\nPack light');
     await click(p, 'form[data-form="plist"] button[type=submit]');
     let s = await stored(p), l = s.pack.lists[0];
