@@ -313,6 +313,29 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .srow .acts .a2 { background: var(--accent); }
 .seg { display: inline-flex; margin-top: 14px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--line) 70%, transparent); gap: 2px; }
 .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 9px; min-height: 34px; cursor: pointer; }
+.seg.tvseg { display: flex; } .seg.tvseg button { flex: 1 1 auto; padding: 6px 6px; white-space: nowrap; }
+.ptabs { display: flex; gap: 8px; overflow-x: auto; margin: 14px -16px 0; padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+.ptabs::-webkit-scrollbar { display: none; }
+.ptabs button { flex: none; scroll-snap-align: start; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 1px; min-height: 48px; max-width: 180px; padding: 6px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ptabs button b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptabs button small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ptabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ptabs button[aria-selected="true"] small { color: color-mix(in srgb, var(--accent-ink) 80%, transparent); }
+#pl-n { font-family: inherit; font-size: 16px; min-height: 84px; }
+.ptabs button.past:not([aria-selected="true"]) { opacity: .7; }
+.ptabs .padd { justify-content: center; color: var(--accent); font-weight: 600; border-style: dashed; }
+.phead { margin-top: 12px; gap: 0; }
+.phead .ptop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phead h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.phead .pwhen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.phead .pnote { margin: 10px 0 0; font-size: 14px; color: var(--ink); background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+.pbar { height: 6px; border-radius: 99px; background: var(--line); margin-top: 12px; overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+.phead .hint { margin: 6px 0 0; }
+.row .stat.pqty { font-size: 15px; font-weight: 700; color: var(--ink); }
+.pacts { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; }
+.pghost { font-size: 44px; line-height: 1; margin-bottom: 6px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .two-col label, .two-col input { min-width: 0; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .ghead .now { margin-left: 6px; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--accent); background: var(--accent-soft); padding: 1px 8px; border-radius: 99px; }
 .trend { display: block; width: 100%; height: 64px; }
@@ -416,7 +439,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.13.0-web";
+  const VERSION = "v1.14.0-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -511,10 +534,45 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     return w;
   }
   const wishCount = d => d && d.wish ? d.wish.items.length : 0;
+
+  // Packing lists (optional, from v1.14). Same rules: cleaned in place, newer fields kept,
+  // a bad list or item is dropped and never a reason to reject the whole file.
+  function cleanPack(pk) {
+    if (!pk || typeof pk !== "object" || Array.isArray(pk)) return null;
+    const isDay = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const obj = x => x && typeof x === "object" && !Array.isArray(x);
+    const seenL = new Set(), seenI = new Set();
+    pk.lists = (Array.isArray(pk.lists) ? pk.lists : []).filter(l => obj(l) && typeof l.title === "string" && l.title.trim());
+    for (const [n, l] of pk.lists.entries()) {
+      l.title = l.title.trim().slice(0, 80);
+      let id = typeof l.id === "string" && l.id ? l.id.slice(0, 40) : "p" + (n + 1);
+      while (seenL.has(id)) id += "x";
+      seenL.add(id); l.id = id;
+      if ("from" in l && !isDay(l.from)) delete l.from;
+      if ("to" in l && !isDay(l.to)) delete l.to;
+      if (l.to && !l.from) { l.from = l.to; delete l.to; }
+      if (l.to && l.to < l.from) [l.from, l.to] = [l.to, l.from];
+      if (l.to === l.from) delete l.to;
+      if ("note" in l && !(typeof l.note === "string" && l.note.length <= 500)) delete l.note;
+      if ("made" in l && !isDay(l.made)) delete l.made;
+      l.items = (Array.isArray(l.items) ? l.items : []).filter(i => obj(i) && typeof i.name === "string" && i.name.trim());
+      for (const [m, i] of l.items.entries()) {
+        i.name = i.name.trim().slice(0, 80);
+        let iid = typeof i.id === "string" && i.id ? i.id.slice(0, 40) : l.id + "-" + (m + 1);
+        while (seenI.has(iid)) iid += "x";
+        seenI.add(iid); i.id = iid;
+        if (!(Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 999)) i.qty = 1;
+        if ("note" in i && !(typeof i.note === "string" && i.note.length <= 140)) delete i.note;
+        if (typeof i.done !== "boolean") delete i.done;
+      }
+    }
+    return pk;
+  }
+  const packCount = d => d && d.pack ? d.pack.lists.reduce((n, l) => n + 1 + l.items.length, 0) : 0;
   // Sections beyond goals, habits and tasks that still count as "there is data here".
-  const extraCount = d => shopCount(d) + craveCount(d) + wishCount(d);
+  const extraCount = d => shopCount(d) + craveCount(d) + wishCount(d) + packCount(d);
   // Top-level sections this version knows. Anything else (from a newer version) is kept as it is.
-  const KNOWN_KEYS = new Set(["v", "goals", "habits", "tasks", "logs", "entries", "started", "opens", "trialStart", "savedAt", "shop", "cravings", "wish"]);
+  const KNOWN_KEYS = new Set(["v", "goals", "habits", "tasks", "logs", "entries", "started", "opens", "trialStart", "savedAt", "shop", "cravings", "wish", "pack"]);
 
   function validate(o) {
     if (!o || typeof o !== "object") throw new Error("That isn't an Ascend export.");
@@ -536,7 +594,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     }
     for (const t of o.tasks) if (!t.id || !t.title) throw new Error("A task is missing its id or title.");
     for (const [hid, days] of Object.entries(o.logs)) for (const [k, v] of Object.entries(days)) if (!keyOk(k) || !["done", "rest"].includes(v)) throw new Error(`Bad log entry for ${hid} on ${k}.`);
-    return { v: 1, goals: o.goals, habits: o.habits, tasks: o.tasks, logs: o.logs, entries: o.entries, started: !!o.started, opens: (o.opens && typeof o.opens === "object") ? o.opens : {}, trialStart: o.trialStart || null, savedAt: Number(o.savedAt) || 0, ...(cleanShop(o.shop) ? { shop: o.shop } : {}), ...(cleanCravings(o.cravings) ? { cravings: o.cravings } : {}), ...(cleanWish(o.wish) ? { wish: o.wish } : {}),
+    return { v: 1, goals: o.goals, habits: o.habits, tasks: o.tasks, logs: o.logs, entries: o.entries, started: !!o.started, opens: (o.opens && typeof o.opens === "object") ? o.opens : {}, trialStart: o.trialStart || null, savedAt: Number(o.savedAt) || 0, ...(cleanShop(o.shop) ? { shop: o.shop } : {}), ...(cleanCravings(o.cravings) ? { cravings: o.cravings } : {}), ...(cleanWish(o.wish) ? { wish: o.wish } : {}), ...(cleanPack(o.pack) ? { pack: o.pack } : {}),
       ...Object.fromEntries(Object.entries(o).filter(([k]) => !KNOWN_KEYS.has(k))) };
   }
 
@@ -579,7 +637,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   // download (the last 5). Each is its own localStorage key, separate from your data, and never synced or exported.
   const BAK = "ascend-bak:";
   const KEEP_DAILY = 7, KEEP_SAFETY = 5;
-  const countsOf = d => `${d.goals.length} goal${d.goals.length === 1 ? "" : "s"}, ${d.habits.length} habit${d.habits.length === 1 ? "" : "s"}, ${d.tasks.length} task${d.tasks.length === 1 ? "" : "s"}${d.shop?.items.length ? `, ${d.shop.items.length} shopping item${d.shop.items.length === 1 ? "" : "s"}` : ""}${craveCount(d) ? `, ${craveCount(d)} craving${craveCount(d) === 1 ? "" : "s"}` : ""}${wishCount(d) ? `, ${wishCount(d)} wishlist item${wishCount(d) === 1 ? "" : "s"}` : ""}`;
+  const countsOf = d => `${d.goals.length} goal${d.goals.length === 1 ? "" : "s"}, ${d.habits.length} habit${d.habits.length === 1 ? "" : "s"}, ${d.tasks.length} task${d.tasks.length === 1 ? "" : "s"}${d.shop?.items.length ? `, ${d.shop.items.length} shopping item${d.shop.items.length === 1 ? "" : "s"}` : ""}${craveCount(d) ? `, ${craveCount(d)} craving${craveCount(d) === 1 ? "" : "s"}` : ""}${wishCount(d) ? `, ${wishCount(d)} wishlist item${wishCount(d) === 1 ? "" : "s"}` : ""}${d.pack?.lists.length ? `, ${d.pack.lists.length} packing list${d.pack.lists.length === 1 ? "" : "s"}` : ""}`;
   const hasContent = d => !!(d && (d.goals.length || d.habits.length || d.tasks.length || extraCount(d)));
   function listBackups() {
     const out = [];
@@ -1455,10 +1513,11 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       ${partSelect(t.part, "t-part")}
       ${formBtns(e ? "Save task" : "Create task", e ? `${!t.done ? `<button type="button" class="btn ghost" data-act="moveTomorrow" data-id="${t.id}">Move to tomorrow</button>` : ""}<button type="button" class="btn ghost" style="color:var(--warn)" data-act="askDeleteTask" data-id="${t.id}">Delete</button>` : "")}</form>`;
   }
+  const TV_KEYS = ["shop", "crave", "pack"];
   function renderTasks() {
-    const tv = ["shop", "crave"].includes(uiPrefs.tv) ? uiPrefs.tv : "todo";
-    const seg = `<div class="seg" role="group" aria-label="To do, shopping or cravings" style="margin-top:4px">${[["todo", "To do"], ["shop", "🛒 Shopping"], ["crave", "😋 Cravings"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
-    return seg + (tv === "shop" ? renderShop() : tv === "crave" ? renderCrave() : renderTodo());
+    const tv = TV_KEYS.includes(uiPrefs.tv) ? uiPrefs.tv : "todo";
+    const seg = `<div class="seg tvseg" role="group" aria-label="To do, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ["shop", "🛒 Shop"], ["crave", "😋 Cravings"], ["pack", "🧳 Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
+    return seg + (tv === "shop" ? renderShop() : tv === "crave" ? renderCrave() : tv === "pack" ? renderPack() : renderTodo());
   }
   function renderTodo() {
     const open = S.tasks.filter(t => !t.dropped && !t.done).sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : a.priority - b.priority);
@@ -1541,8 +1600,9 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       : kind === "log" ? (g ? `<h2>Log progress</h2><p class="hint">${esc(g.name)} · ${ofTarget(g, goalProgress(g))}</p>${logForm(g)}` : "")
       : kind === "habit" ? (id ? (h ? `<h2>Edit habit</h2>${habitForm(h)}` : "") : habitForm(null))
       : kind === "task" ? (id ? (t ? taskForm(t) : "") : taskForm(null))
-      : kind === "item" ? (id ? (shopItem(id) ? itemForm(shopItem(id)) : "") : itemForm(null, ui.itemKind)) : kind === "count" ? countForm() : kind === "trip" ? tripForm() : kind === "crave" ? (id ? (S.cravings?.list.find(c => c.id === id) ? craveForm(S.cravings.list.find(c => c.id === id)) : "") : craveForm(null)) : kind === "wish" ? (id ? (wishItem(id) ? wishForm(wishItem(id)) : "") : wishForm(null)) : "";
-    return html ? { key: "f:" + f, label: { add: "Add", goal: "Goal", log: "Log progress", habit: "Habit", task: "Task", item: "Shopping item", count: "Count stock", trip: "Finish shop", crave: "Craving", wish: "Wishlist item" }[kind], html } : null;
+      : kind === "item" ? (id ? (shopItem(id) ? itemForm(shopItem(id)) : "") : itemForm(null, ui.itemKind)) : kind === "count" ? countForm() : kind === "trip" ? tripForm() : kind === "crave" ? (id ? (S.cravings?.list.find(c => c.id === id) ? craveForm(S.cravings.list.find(c => c.id === id)) : "") : craveForm(null)) : kind === "wish" ? (id ? (wishItem(id) ? wishForm(wishItem(id)) : "") : wishForm(null))
+      : kind === "plist" ? (id ? (packList(id) ? packListForm(packList(id)) : "") : packListForm(null)) : kind === "pitem" ? (id ? (packItem(id) ? packItemForm(packItem(id)) : "") : packCur() ? packItemForm(null) : "") : "";
+    return html ? { key: "f:" + f, label: { add: "Add", goal: "Goal", log: "Log progress", habit: "Habit", task: "Task", item: "Shopping item", count: "Count stock", trip: "Finish shop", crave: "Craving", wish: "Wishlist item", plist: "Packing list", pitem: "Packing item" }[kind], html } : null;
   }
   function renderSheet() {
     const box = document.getElementById("sheet"), b = sheetBody();
@@ -1581,7 +1641,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       <p class="hint" style="color:var(--ink)">Syncing to <b>${esc(gh.repo)}</b>. Last synced: <b>${esc(when)}</b>.</p>
       ${navigator.onLine === false ? `<p class="hint">You're offline. Changes are saved on this phone and upload when you're back online.</p>` : ""}
       ${err ? `<p class="err">${esc(err)}</p>` : ""}
-      ${gh.emptyRemote ? `<p class="err">This phone has no goals, habits or tasks, but GitHub has ${gh.emptyRemote.goals} goals, ${gh.emptyRemote.habits} habits${gh.emptyRemote.shop ? `, ${gh.emptyRemote.tasks} tasks and ${gh.emptyRemote.shop} shopping, craving and wishlist entries` : ` and ${gh.emptyRemote.tasks} tasks`}. To keep that safe, Ascend didn't upload this phone's empty copy.</p>
+      ${gh.emptyRemote ? `<p class="err">This phone has no goals, habits or tasks, but GitHub has ${gh.emptyRemote.goals} goals, ${gh.emptyRemote.habits} habits${gh.emptyRemote.shop ? `, ${gh.emptyRemote.tasks} tasks and ${gh.emptyRemote.shop} shopping, craving, wishlist and packing entries` : ` and ${gh.emptyRemote.tasks} tasks`}. To keep that safe, Ascend didn't upload this phone's empty copy.</p>
         <div class="btns"><button type="button" class="btn" data-act="ghPull">Use GitHub's copy</button><button type="button" class="btn ghost" data-act="ghPushEmpty">Replace GitHub with this empty copy</button></div>` : ""}
       <div class="btns"><button type="button" class="btn ghost" data-act="ghNow">Sync now</button><button type="button" class="btn ghost" data-act="ghOff">Turn off sync</button></div>
       ${bak ? `<p class="hint">If a sync download replaced something you wanted, you can put back this phone's copy from just before the last download.</p><div class="btns"><button type="button" class="btn ghost" data-act="ghUndo">Put back this phone's copy</button></div>` : ""}</div>`;
@@ -1915,6 +1975,78 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     }
     return h;
   }
+  // ---------- Packing lists ----------
+  const pk = () => (S.pack ||= { lists: [] });
+  const packList = id => S.pack?.lists.find(l => l.id === id);
+  const packListOf = iid => S.pack?.lists.find(l => l.items.some(i => i.id === iid));
+  const packItem = iid => packListOf(iid)?.items.find(i => i.id === iid);
+  // Lists in trip order: ones still to come (soonest first), then undated, then past trips (latest first).
+  function packOrder() {
+    const t = today(), L = S.pack?.lists || [], end = l => l.to || l.from;
+    const up = L.filter(l => l.from && end(l) >= t).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+    const none = L.filter(l => !l.from);
+    const past = L.filter(l => l.from && end(l) < t).sort((a, b) => end(a) < end(b) ? 1 : end(a) > end(b) ? -1 : 0);
+    return [...up, ...none, ...past];
+  }
+  const packCur = () => packList(uiPrefs.pk) || packOrder()[0] || null;
+  function packWhen(l) {
+    if (!l.from) return "";
+    const t = today(), d = daysBetween(t, l.from), n = l.to ? daysBetween(l.from, l.to) + 1 : 1;
+    const range = l.to ? `${fmtDay(l.from)} – ${fmtDay(l.to)} · ${n} days` : fmtDay(l.from);
+    const rel = (l.to || l.from) < t ? "done" : d > 1 ? `in ${d} days` : d === 1 ? "tomorrow" : d === 0 ? "today" : "on now";
+    return `<span>${range}</span><span class="chip${rel === "done" ? " auto" : ""}">${rel === "done" ? "Past trip" : rel === "on now" ? "On now" : rel[0].toUpperCase() + rel.slice(1)}</span>`;
+  }
+  function parsePackText(raw) {
+    let s = String(raw || "").trim(); if (!s) return null;
+    let note = "", qty = 1, m;
+    const c = s.indexOf(","); if (c > 0) { note = s.slice(c + 1).trim().slice(0, 140); s = s.slice(0, c).trim(); }
+    if ((m = s.match(/^(.*\S)\s*[x×*]\s*(\d{1,3})$/i))) { s = m[1]; qty = Number(m[2]); }
+    else if ((m = s.match(/^(\d{1,3})\s*[x×]?\s+(\S.*)$/i))) { qty = Number(m[1]); s = m[2]; }
+    s = s.trim().slice(0, 80); if (!s) return null;
+    return { name: s, qty: Math.min(999, Math.max(1, qty || 1)), ...(note ? { note } : {}) };
+  }
+  function packRow(i) {
+    return `<div class="row slim ${i.done ? "done" : ""}"><button type="button" class="check cart" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}, ${i.done ? "packed" : "not packed"}. Tap to change." data-act="packTick" data-id="${i.id}">${ICON_CHECK}</button>
+      <button type="button" class="rowmain" data-act="openForm" data-form="pitem:${i.id}" aria-label="Change ${esc(i.name)}"><span class="main"><span class="title" style="display:block">${esc(i.name)}</span>${i.note ? `<span class="sub"><span>${esc(i.note)}</span></span>` : ""}</span>
+      <span class="stat pqty">${i.qty > 1 ? `×${i.qty}` : ""}</span></button></div>`;
+  }
+  function renderPack() {
+    const L = packOrder(), cur = packCur();
+    if (!L.length) return `<div class="wempty"><div class="pghost" aria-hidden="true">🧳</div><h3>Start a packing list</h3><p class="hint">Make one list per trip, camp or outing, with its dates and remarks. Add what to bring with how many, then tick things off as they go in the bag.</p><button type="button" class="btn" data-act="openForm" data-form="plist">New packing list</button></div>`;
+    const t = today();
+    let h = `<div class="ptabs" role="tablist" aria-label="Packing lists">${L.map(l => { const n = l.items.length, d = l.items.filter(i => i.done).length, on = l === cur; return `<button type="button" role="tab" aria-selected="${on}" data-act="packSel" data-id="${l.id}" class="${l.from && (l.to || l.from) < t ? "past" : ""}"><b>${esc(l.title)}</b><small>${l.from ? shortDay(l.from) + (l.to ? "–" + shortDay(l.to) : "") : "No date"}${n ? ` · ${d}/${n}` : ""}</small></button>`; }).join("")}<button type="button" class="padd" data-act="openForm" data-form="plist" aria-label="New packing list">+ New</button></div>`;
+    const n = cur.items.length, d = cur.items.filter(i => i.done).length, pct = n ? Math.round(d / n * 100) : 0;
+    h += `<section class="phead card"><div class="ptop"><h2>${esc(cur.title)}</h2><button type="button" class="mini" data-act="openForm" data-form="plist:${cur.id}">Edit</button></div>
+      ${cur.from ? `<p class="sub pwhen">${packWhen(cur)}</p>` : ""}${cur.note ? `<p class="pnote">${esc(cur.note).replace(/\n/g, "<br>")}</p>` : ""}
+      ${n ? `<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="Packed"><i style="width:${pct}%"></i></div><p class="hint">${d === n ? "All packed. Have a good trip! 🎉" : `${d} of ${n} packed`}</p>` : ""}</section>`;
+    h += `<form class="shopadd" data-form="packquick"><label for="pq" style="flex:1"><span class="sr" hidden>Add to ${esc(cur.title)}</span><input id="pq" name="q" placeholder="Add: socks x5, the thin ones" maxlength="200" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Add</button></form>`;
+    const todo = cur.items.filter(i => !i.done), done = cur.items.filter(i => i.done);
+    if (!n) h += `<div class="list" style="margin-top:16px"><div class="empty">Nothing on this list yet. Type above, like "t-shirts x4" or "charger, the long cable". Tap an item to change it.</div></div>`;
+    if (todo.length) h += `<h2 class="ghead">To pack<span class="cnt">${todo.length}</span></h2><div class="list">${todo.map(packRow).join("")}</div>`;
+    if (done.length) h += `<h2 class="ghead">Packed<span class="cnt">${done.length}</span></h2><div class="list">${done.map(packRow).join("")}</div>`;
+    h += `<div class="pacts">${done.length ? `<button type="button" class="mini" data-act="packReset">Untick all</button>` : ""}${n ? `<button type="button" class="mini" data-act="packCopy">Copy for another trip</button>` : ""}</div>`;
+    return h;
+  }
+  function packListForm(l) {
+    const e = !!l; l = l || { title: ui.draft?.name || "" };
+    return `<h2>${e ? "Edit packing list" : "New packing list"}</h2><form class="card" data-form="plist" ${e ? `data-id="${l.id}"` : "data-autofocus"}>
+      <label for="pl-t">Title<input id="pl-t" name="title" value="${esc(l.title)}" maxlength="80" autocomplete="off" required placeholder="e.g. Bangkok trip, Camp, Book out"></label>
+      <div class="two-col"><label for="pl-f">From<input id="pl-f" name="from" type="date" value="${esc(l.from || "")}"></label><label for="pl-to">To (optional)<input id="pl-to" name="to" type="date" value="${esc(l.to || "")}"></label></div>
+      <label for="pl-n">Remarks (optional)<textarea id="pl-n" name="note" maxlength="500" rows="3" placeholder="e.g. flight 7.40am, check the weather, bring passport">${esc(l.note || "")}</textarea></label>
+      <div class="btns"><button class="btn" type="submit">${e ? "Save" : "Create list"}</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button>${e ? `<button class="btn ghost" type="button" data-act="packDel" data-id="${l.id}" style="color:var(--warn)">Delete list</button>` : ""}</div></form>`;
+  }
+  function packItemForm(i) {
+    const e = !!i; i = i || { name: "", qty: 1 };
+    const pill = (name, cur, opts) => `<input type="hidden" name="${name}" value="${cur ?? ""}"><div class="pills" role="radiogroup">${opts.map(([k, n]) => `<button type="button" role="radio" aria-checked="${String(k) === String(cur ?? "")}" data-act="pickIn" data-name="${name}" data-id="${k}">${n}</button>`).join("")}</div>`;
+    const l = e ? packListOf(i.id) : packCur();
+    return `<h2>${e ? "Edit item" : "Add item"}</h2><p class="hint">${esc(l?.title || "")}</p><form class="card" data-form="pitem" ${e ? `data-id="${i.id}"` : "data-autofocus"}>
+      <label for="pi-n">Item<input id="pi-n" name="name" value="${esc(i.name)}" maxlength="80" autocomplete="off" required placeholder="e.g. T-shirts"></label>
+      <label for="pi-q">Qty<input id="pi-q" name="qty" type="number" inputmode="numeric" min="1" max="999" step="1" value="${i.qty || 1}"></label>
+      <label for="pi-o">Remarks (optional)<input id="pi-o" name="note" value="${esc(i.note || "")}" maxlength="140" placeholder="e.g. the thin ones, borrow from Ris" autocomplete="off"></label>
+      ${e ? `<div class="pickrow"><span class="hint">Packed?</span>${pill("done", i.done ? 1 : 0, [[0, "Not yet"], [1, "Packed"]])}</div>` : ""}
+      <div class="btns"><button class="btn" type="submit">${e ? "Save" : "Add"}</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button>${e ? `<button class="btn ghost" type="button" data-act="packItemDel" data-id="${i.id}" style="color:var(--warn)">Remove</button>` : ""}</div></form>`;
+  }
+
   function wishForm(i) {
     const e = !!i, w = i || { urg: 2, name: ui.draft?.name || "" };
     const pill = (name, cur, opts) => `<input type="hidden" name="${name}" value="${cur ?? ""}"><div class="pills" role="radiogroup">${opts.map(([k, n]) => `<button type="button" role="radio" aria-checked="${String(k) === String(cur ?? "")}" data-act="pickIn" data-name="${name}" data-id="${k}">${n}</button>`).join("")}</div>`;
@@ -2091,9 +2223,11 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const craving = tab === "tasks" && uiPrefs.tv === "crave";
     if (shopping) { document.getElementById("eyebrow").textContent = "Weekly shop"; document.getElementById("heading").textContent = "Shopping"; }
     if (craving) { document.getElementById("eyebrow").textContent = "Day by day"; document.getElementById("heading").textContent = "Cravings"; }
+    const packing = tab === "tasks" && uiPrefs.tv === "pack";
+    if (packing) { document.getElementById("eyebrow").textContent = "Trips and outings"; document.getElementById("heading").textContent = "Packing"; }
     const fab = document.getElementById("fab");
     const wishing = shopping && ui.shopView === "wish";
-    fab.dataset.form = wishing ? "wish" : shopping ? "item" : craving ? "crave" : "add"; fab.setAttribute("aria-label", wishing ? "Add to your wishlist" : shopping ? "Add a shopping item" : craving ? "Log a craving" : "Add a task, habit or goal");
+    fab.dataset.form = wishing ? "wish" : shopping ? "item" : craving ? "crave" : packing ? (packCur() ? "pitem" : "plist") : "add"; fab.setAttribute("aria-label", wishing ? "Add to your wishlist" : shopping ? "Add a shopping item" : craving ? "Log a craving" : packing ? (packCur() ? "Add a packing item" : "New packing list") : "Add a task, habit or goal");
     view.innerHTML = { today: renderToday, goals: renderGoals, habits: renderHabits, tasks: renderTasks, more: renderMore }[tab]();
     ui.pop = null;
     renderSheet();
@@ -2173,7 +2307,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const noteExport = () => { uiPrefs.lastExport = Date.now(); delete uiPrefs.exportSnooze; saveUiPrefs(); };
 
   const actions = {
-    tasksView(id) { uiPrefs.tv = ["shop", "crave"].includes(id) ? id : "todo"; saveUiPrefs(); ui.confirm = null; window.scrollTo(0, 0); },
+    tasksView(id) { uiPrefs.tv = TV_KEYS.includes(id) ? id : "todo"; saveUiPrefs(); ui.confirm = null; window.scrollTo(0, 0); },
     shopView(id) { ui.shopView = id; ui.confirm = null; },
     spendPer(id) { ui.spendPer = id; },
     goShop() { tab = "tasks"; uiPrefs.tv = "shop"; saveUiPrefs(); ui.shopView = "list"; window.scrollTo(0, 0); },
@@ -2197,6 +2331,17 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     shopSkip(id) { const it = shopItem(id); if (!it) return; const trip = nextShopDay(today()); if (it.skip === trip) delete it.skip; else it.skip = trip; ui.form = null; save(); },
     goCrave() { tab = "tasks"; uiPrefs.tv = "crave"; saveUiPrefs(); ui.cw = sumWeek(today()); window.scrollTo(0, 0); },
     craveWeek(id) { ui.cw = id; },
+    packSel(id) { if (packList(id)) { uiPrefs.pk = id; saveUiPrefs(); } },
+    packTick(id) { const i = packItem(id); if (!i) return; if (i.done) delete i.done; else i.done = true; save(); },
+    packReset() { const l = packCur(); if (!l) return; const was = l.items.filter(i => i.done); was.forEach(i => delete i.done); save(); toast(`Unticked ${was.length} item${was.length === 1 ? "" : "s"} in ${esc(l.title)}`, () => { was.forEach(i => i.done = true); save(); }); },
+    packCopy() {
+      const l = packCur(); if (!l) return;
+      const c = { id: uid(), title: `${l.title} (copy)`.slice(0, 80), made: today(), items: l.items.map(i => ({ id: uid(), name: i.name, qty: i.qty, ...(i.note ? { note: i.note } : {}) })) };
+      pk().lists.push(c); uiPrefs.pk = c.id; saveUiPrefs(); save();
+      toast(`Copied ${esc(l.title)}. Set the new dates with Edit.`, () => { S.pack.lists = S.pack.lists.filter(x => x !== c); uiPrefs.pk = l.id; saveUiPrefs(); save(); });
+    },
+    packDel(id) { const L = S.pack?.lists || [], n = L.findIndex(x => x.id === id); if (n < 0) return; const [l] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(l.title)}`, () => { S.pack.lists.splice(n, 0, l); uiPrefs.pk = l.id; saveUiPrefs(); save(); }); },
+    packItemDel(id) { const l = packListOf(id); if (!l) return; const n = l.items.findIndex(x => x.id === id), [i] = l.items.splice(n, 1); ui.form = null; save(); toast(`Removed ${esc(i.name)}`, () => { l.items.splice(n, 0, i); save(); }); },
     craveGot(id, el) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const was = c.got; c.got = el.dataset.v; save(); toast(c.got === "skip" ? `Let go of ${esc(c.name)}. Nice. 💪` : `Had ${esc(c.name)}. Enjoy it! 😋`, () => { if (was) c.got = was; else delete c.got; save(); }); },
     craveAgain(id) { const o = S.cravings?.list.find(x => x.id === id); if (!o) return; const c = logCrave(o.name, { cat: o.cat }); toast(`Logged ${esc(c.name)}`, () => { S.cravings.list = S.cravings.list.filter(x => x !== c); save(); }); },
     craveDel(id) { const L = S.cravings?.list || [], i = L.findIndex(x => x.id === id); if (i < 0) return; const [c] = L.splice(i, 1); ui.form = null; save(); toast(`Deleted ${esc(c.name)}`, () => { S.cravings.list.splice(i, 0, c); save(); }); },
@@ -2485,6 +2630,46 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       const g = String(fd.get("got") || ""); if (g === "had" || g === "skip") c.got = g; else delete c.got;
       const note = String(fd.get("note") || "").trim().slice(0, 140); if (note) c.note = note; else delete c.note;
       if (!old) cr().list.push(c);
+      S.started = true; ui.form = null; ui.draft = null; save(); render();
+      return;
+    }
+    if (kind === "packquick") {
+      const l = packCur(), q = parsePackText(fd.get("q")); if (!l || !q) return;
+      const i = { id: uid(), name: q.name, qty: q.qty, ...(q.note ? { note: q.note } : {}) };
+      l.items.push(i); S.started = true; save(); render();
+      toast(`Added ${esc(i.name)}${i.qty > 1 ? ` ×${i.qty}` : ""}`, () => { l.items = l.items.filter(x => x !== i); save(); });
+      document.getElementById("pq")?.focus();
+      return;
+    }
+    if (kind === "plist") {
+      const title = String(fd.get("title") || "").trim().slice(0, 80); if (!title) return;
+      const id = f.dataset.id, old = id && packList(id);
+      if (id && !old) { ui.form = null; render(); return; }
+      const l = old || { id: uid(), made: today(), items: [] };
+      l.title = title;
+      const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+      let a = String(fd.get("from") || ""), b = String(fd.get("to") || "");
+      if (!isDay(a)) a = ""; if (!isDay(b)) b = "";
+      if (!a && b) [a, b] = [b, ""];
+      if (a && b && b < a) [a, b] = [b, a];
+      if (a) l.from = a; else delete l.from;
+      if (b && b !== a) l.to = b; else delete l.to;
+      const note = String(fd.get("note") || "").trim().slice(0, 500); if (note) l.note = note; else delete l.note;
+      if (!old) { pk().lists.push(l); uiPrefs.pk = l.id; saveUiPrefs(); }
+      S.started = true; ui.form = null; ui.draft = null; save(); render();
+      if (!old) document.getElementById("pq")?.focus();
+      return;
+    }
+    if (kind === "pitem") {
+      const name = String(fd.get("name") || "").trim().slice(0, 80); if (!name) return;
+      const id = f.dataset.id, old = id && packItem(id), l = old ? packListOf(id) : packCur();
+      if ((id && !old) || !l) { ui.form = null; render(); return; }
+      const i = old || { id: uid() };
+      i.name = name;
+      const q = Math.round(Number(fd.get("qty"))); i.qty = q >= 1 && q <= 999 ? q : 1;
+      const note = String(fd.get("note") || "").trim().slice(0, 140); if (note) i.note = note; else delete i.note;
+      if (fd.get("done") === "1") i.done = true; else delete i.done;
+      if (!old) l.items.push(i);
       S.started = true; ui.form = null; ui.draft = null; save(); render();
       return;
     }
