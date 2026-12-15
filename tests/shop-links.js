@@ -105,7 +105,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS
     const { ctx, p } = await phone(b, '2026-11-23T10:00:00+08:00', d);
     await click(p, '[data-act="goShop"]').catch(() => {});
     await p.evaluate(() => {}); await click(p, 'nav.tabs button[data-tab="tasks"]');
-    await p.click('button:has-text("Shopping")').catch(() => {}); await p.waitForTimeout(200);
+    await p.click('[data-act="tasksView"][data-id="shop"]').catch(() => {}); await p.waitForTimeout(200);
     await click(p, '[data-act="shopView"][data-id="list"]'); await click(p, '[data-act="shopView"][data-id="spend"]');
     await click(p, '[data-act="askDelTrip"][data-id="z"]');
     ok(/isn't changed/.test(await p.innerText('[role="alertdialog"]')), 'counted since: warning says stock is not changed');
