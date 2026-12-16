@@ -80,8 +80,8 @@ const seed = () => ({ v: 1, started: true, savedAt: Date.now() - 1000, opens: {}
   // 3. Goals tab: summary + folded goals
   await p.click('nav.tabs button[data-tab="goals"]'); await p.waitForTimeout(200);
   const gv = await p.innerText('#view');
-  ok(/3\s*Goals set/.test(gv) && /1\s*Completed/.test(gv), 'summary shows goals set and completed');
-  ok(/13%\s*Overall/.test(gv), 'overall progress is the average of active goals (25% and 0%): ' + (gv.match(/\d+%\s*Overall/) || [''])[0]);
+  ok(/3 Goals set/.test(gv) && /1 Completed/.test(gv), 'summary shows goals set and completed');
+  ok(/Overall progress\s*13%/.test(gv), 'overall progress is the average of active goals (25% and 0%): ' + (gv.match(/Overall progress\s*\d+%/) || [''])[0]);
   ok(await p.$$eval('#view svg', x => x.length) === 0, 'no charts until a goal is opened');
   await p.click('[data-act="toggleGoal"][data-id="g1"]'); await p.waitForTimeout(150);
   ok(await p.$$eval('#view .goal svg', x => x.length) === 1 && await p.getAttribute('[data-act="toggleGoal"][data-id="g1"]', 'aria-expanded') === 'true', 'tapping a goal opens only its chart');

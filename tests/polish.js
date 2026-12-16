@@ -45,7 +45,7 @@ const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem('ascend-pro
   await p.click('nav.tabs button[data-tab="more"]'); await p.waitForTimeout(150);
   const more = await p.innerText('#view');
   ok(/How often you open Ascend/.test(more) && !/Your trial/.test(more), 'More: trial section renamed');
-  ok(/Google Fonts/.test(more), 'About is honest about the font request');
+  ok(/loads nothing from other sites/.test(more), 'About says no fonts or files load from other sites');
   // 14-day check
   ok(/Your 14-day check/.test(more) && /Day 1 of 14/.test(more), '14-day check started: ' + (more.match(/Day \d+ of 14/) || [''])[0]);
   ok(/Opened Ascend: 1 of 10/.test(more), 'counts today as an open day');

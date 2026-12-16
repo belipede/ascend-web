@@ -8,379 +8,360 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ascend">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#fbf9f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Caveat:wght@500;700&family=Patrick+Hand&display=swap">
 <style>
 /* Layout: single phone column, sticky date header, fixed bottom tab bar; items are quiet rows, the goal link is the one secondary line. */
 :root {
-  --bg: #fbf9f5;
+  /* One flat accent; everything else is neutral. --accent fills buttons, --accent-text is the accent used as text. */
+  --bg: #fafafa;
   --surface: #ffffff;
-  --ink: #1d2321;
-  --muted: #66706c;
-  --line: #ebe6dd;
+  --ink: #111111;
+  --muted: #6b6b6b;
+  --line: #e5e5e5;
+  --tint: #f2f2f2;
   --accent: #127a5c;
-  --accent-bright: #21a366;
-  --accent-soft: #e3f4ea;
+  --accent-text: #127a5c;
   --accent-ink: #ffffff;
-  --warn: #a8560d;
-  --warn-soft: #fdeedd;
-  --rest: #6a6f86;
-  --rest-soft: #ecedf5;
-  --sunny: #fff6dc;
-  --font-display: "Bricolage Grotesque", ui-rounded, -apple-system, "Segoe UI", sans-serif;
+  --warn: #b42318;
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --radius: 18px;
-  --shadow: 0 1px 2px rgba(60, 45, 20, .04), 0 4px 14px rgba(60, 45, 20, .05);
+  --font-display: var(--font-body);
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .06);
+  /* The only 3 text sizes */
+  --t-title: 28px; --t-body: 17px; --t-cap: 13px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111614; --surface: #1a211e; --ink: #e9eeec; --muted: #9faba7; --line: #2a3330;
-    --accent: #63c7a2; --accent-bright: #4fd19c; --accent-soft: #1d342b; --accent-ink: #0b1210;
-    --warn: #f0b066; --warn-soft: #33261a; --rest: #a6aac4; --rest-soft: #23253a; --sunny: #2c2717;
-    --shadow: none;
+    --bg: #0e0e10; --surface: #18181b; --ink: #ededed; --muted: #a1a1aa; --line: #2a2a2e; --tint: #232327;
+    --accent-text: #4fbf94; --warn: #f97066; --shadow: none;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111614; --surface: #1a211e; --ink: #e9eeec; --muted: #9faba7; --line: #2a3330;
-  --accent: #63c7a2; --accent-bright: #4fd19c; --accent-soft: #1d342b; --accent-ink: #0b1210;
-  --warn: #f0b066; --warn-soft: #33261a; --rest: #a6aac4; --rest-soft: #23253a; --sunny: #2c2717;
-  --shadow: none;
+  --bg: #0e0e10; --surface: #18181b; --ink: #ededed; --muted: #a1a1aa; --line: #2a2a2e; --tint: #232327;
+  --accent-text: #4fbf94; --warn: #f97066; --shadow: none;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 :root { padding-top: env(safe-area-inset-top, 0px); }
 body { margin: 0; }
+button { padding: 0; }
+b, strong, th { font-weight: 600; }
+small { font-size: 13px; }
 [hidden] { display: none !important; }
 html, body { background: var(--bg); }
-body { color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+body { color: var(--ink); font-family: var(--font-body); font-size: var(--t-body); line-height: 1.4; -webkit-tap-highlight-color: transparent; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 calc(160px + env(safe-area-inset-bottom, 0px)); }
-header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
-.eyebrow { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 2px; }
-.sync { font-size: 12px; color: var(--muted); white-space: nowrap; }
-h2 { font-family: var(--font-display); font-weight: 500; font-size: 19px; margin: 26px 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 16px 12px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: var(--t-title); line-height: 1.15; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.eyebrow { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--muted); margin: 0 0 4px; }
+.sync { font-size: 13px; color: var(--muted); white-space: nowrap; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 17px; margin: 32px 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 h2 small { font-family: var(--font-body); font-size: 13px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .list { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 60px; border-top: 1px solid var(--line); }
 .row:first-child { border-top: 0; }
 .row .main { flex: 1; min-width: 0; }
 .row .title { font-weight: 600; overflow-wrap: anywhere; }
-.row .sub { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+.row .sub { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
 .row.done .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
-.check { --c: var(--accent-bright); --ci: #fff; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--c) 55%, var(--line)); background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ci); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.check { --k: var(--accent); --ki: var(--accent-ink); flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--muted) 60%, var(--line)); background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ki); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .check svg { width: 20px; height: 20px; opacity: 0; }
-.check[aria-pressed="true"] { background: var(--c); border-color: var(--c); }
+.check[aria-pressed="true"] { background: var(--k); border-color: var(--k); }
 .check[aria-pressed="true"] svg { opacity: 1; }
-.check.rest { border-style: dashed; border-color: var(--rest); color: var(--rest); }
+.check.rest { border-style: dashed; border-color: var(--muted); color: var(--muted); }
 .check.rest svg { display: none; }
-.check.rest::after { content: "Rest"; font-size: 11px; font-weight: 600; }
-.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip.warn { background: var(--warn-soft); color: var(--warn); }
-.chip.rest { background: var(--rest-soft); color: var(--rest); }
-.mini { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: transparent; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; }
+.check.rest::after { content: "Rest"; font-size: 13px; font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.warn { color: var(--warn); font-weight: 600; }
+.chip.rest { color: var(--muted); }
+.mini { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent-text); background: transparent; border: 0; padding: 12px 8px; min-height: 44px; cursor: pointer; }
 .mini.muted { color: var(--muted); }
 .mini.danger { color: var(--warn); }
-.dots { display: flex; gap: 3px; align-items: center; }
+.dots { display: flex; gap: 4px; align-items: center; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-.dot.on { background: var(--c, var(--accent-bright)); }
-.dot.rest { background: transparent; border: 1.5px dashed var(--rest); }
+.dot.on { background: var(--ink); }
+.dot.rest { background: transparent; border: 1.5px dashed var(--muted); }
 .dot.off { background: transparent; border: 1.5px solid var(--line); }
-.goal { padding: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.goal { padding: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .goal:first-child { border-top: 0; }
-.goal .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.goal .num { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); white-space: nowrap; }
-.bar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--c, var(--accent-bright)) 16%, transparent); overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--c, var(--accent-bright)); border-radius: 99px; }
+.goal .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.goal .num { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
 .pace { font-size: 13px; color: var(--muted); }
-.empty { padding: 18px 14px; color: var(--muted); font-size: 15px; }
+.empty { padding: 20px 16px; color: var(--muted); font-size: 17px; }
 .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
-.summary div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; min-width: 0; }
-.summary b { display: block; font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
-.summary span { font-size: 12px; color: var(--muted); }
-form.card, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.summary div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 12px; min-width: 0; }
+.summary b { display: block; font-family: var(--font-display); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.summary span { font-size: 13px; color: var(--muted); }
+form.card, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
-input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%; }
-textarea { min-height: 140px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input, select, textarea { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 12px; min-height: 44px; width: 100%; }
+textarea { min-height: 140px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .fields > * { min-width: 0; }
-.days { display: flex; gap: 6px; flex-wrap: wrap; }
+.days { display: flex; gap: 8px; flex-wrap: wrap; }
 .days button { font: inherit; font-size: 13px; font-weight: 600; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
 .days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn { font: inherit; font-weight: 700; min-height: 46px; border-radius: 14px; border: 0; background: var(--accent); color: var(--accent-ink); padding: 0 18px; cursor: pointer; }
-.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
-.btn.danger { background: var(--warn); color: var(--surface); }
+.btn { font: inherit; font-weight: 600; min-height: 48px; border-radius: var(--radius); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 0 20px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent-text); border: 1px solid var(--line); }
+.btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--line); }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 .err { font-size: 13px; color: var(--warn); margin: 0; }
-.saveerr { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--warn); background: var(--card, transparent); color: var(--ink); font-size: 14px; }
-details.opts > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
+.saveerr { margin: 0 0 12px; padding: 12px 16px; border-radius: var(--radius); border: 2px solid var(--warn); background: var(--card, transparent); color: var(--ink); font-size: 17px; }
+details.opts > summary { cursor: pointer; font-weight: 600; font-size: 17px; color: var(--accent-text); min-height: 44px; display: flex; align-items: center; }
 details.opts > * + * { margin-top: 12px; }
 .saveerr p { margin: 0 0 8px; }
 .baklist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.baklist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.baklist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 17px; }
 .baklist small { display: block; color: var(--muted); }
-.add { margin-top: 10px; }
-nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+.add { margin-top: 12px; }
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: color-mix(in srgb, var(--surface) 78%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
 nav.tabs .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
-nav.tabs button { font: inherit; font-size: 11px; font-weight: 600; background: none; border: 0; color: var(--muted); padding: 8px 0 10px; min-height: 56px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+nav.tabs button { font: inherit; font-size: 13px; font-weight: 400; background: none; border: 0; color: var(--muted); padding: 8px 0 12px; min-height: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
 nav.tabs button svg { width: 22px; height: 22px; }
-nav.tabs button[aria-current="page"] { color: var(--accent); }
-.welcome { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+nav.tabs button[aria-current="page"] { color: var(--accent-text); font-weight: 600; }
+.welcome { margin-top: 20px; display: flex; flex-direction: column; gap: 16px; }
 .welcome p { margin: 0; color: var(--muted); max-width: 60ch; }
-.proto { margin-top: 28px; font-size: 12px; color: var(--muted); text-align: center; }
+.proto { margin-top: 28px; font-size: 13px; color: var(--muted); text-align: center; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .bar > i { transition: width .3s ease; } .check { transition: background .15s, border-color .15s; } }
-.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; }
-.strip button { font: inherit; font-size: 12px; font-weight: 600; min-height: 52px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; font-variant-numeric: tabular-nums; padding: 0; }
-.strip button b { font-size: 15px; color: var(--ink); }
+.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 16px; }
+.strip button { font: inherit; font-size: 13px; font-weight: 600; min-height: 52px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; font-variant-numeric: tabular-nums; padding: 0; }
+.strip button b { font-size: 17px; font-weight: 600; color: var(--ink); }
 .strip button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .strip button[aria-pressed="true"] b { color: var(--accent-ink); }
-.note { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.note { margin: 12px 0 0; padding: 12px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .linkish { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal .h { font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; padding-bottom: 2px; }
-.cal button { font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; aspect-ratio: 1; min-height: 40px; width: 100%; border-radius: 50%; border: 1.5px solid transparent; background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
-.cal button.on { background: var(--c, var(--accent)); color: var(--ci, var(--accent-ink)); }
-.cal button.rest { border-style: dashed; border-color: var(--rest); color: var(--rest); }
+.cal .h { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; padding-bottom: 4px; }
+.cal button { font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; aspect-ratio: 1; min-height: 40px; width: 100%; border-radius: 50%; border: 1.5px solid transparent; background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
+.cal button.on { background: var(--accent); color: var(--accent-ink); }
+.cal button.rest { border-style: dashed; border-color: var(--muted); color: var(--muted); }
 .cal button.off { border-color: var(--line); }
 .cal button.na { color: var(--muted); }
-.cal button.today { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.cal button.today { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .cal button:disabled { color: var(--line); cursor: default; }
 .calhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.calhead b { font-family: var(--font-display); font-weight: 500; font-size: 17px; }
+.calhead b { font-family: var(--font-display); font-weight: 400; font-size: 17px; }
 .summary.four { grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 420px) { .summary.four { grid-template-columns: repeat(4, 1fr); } }
-@media (max-width: 380px) { .fields { grid-template-columns: 1fr; } h1 { font-size: 26px; } }
+@media (max-width: 380px) { .fields { grid-template-columns: 1fr; } }
 
 /* v1.4: brighter look, goal-first Today, check-off feedback */
-.hello { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 4px 0 2px; padding: 14px 16px; border-radius: var(--radius); background: linear-gradient(135deg, var(--sunny), var(--accent-soft)); }
-.hello p { margin: 0; font-size: 15px; }
-.hello p b { font-family: var(--font-display); font-weight: 700; font-size: 17px; display: block; }
+.hello { display: block; margin: 4px 0 0; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.hello p { margin: 0; font-size: 13px; color: var(--muted); }
+.hello p b { font-family: var(--font-display); font-weight: 600; font-size: var(--t-title); line-height: 1.15; display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ring { flex: none; width: 58px; height: 58px; position: relative; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
-.goalstrip { display: flex; gap: 10px; overflow-x: auto; margin: 14px -16px 0; padding: 2px 16px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
+.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.goalstrip { display: flex; gap: 12px; overflow-x: auto; margin: 16px -16px 0; padding: 4px 16px 8px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
 .goalstrip::-webkit-scrollbar { display: none; }
-.gcard { --c: var(--accent-bright); flex: 0 0 auto; width: 150px; scroll-snap-align: start; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
-.gcard[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 12%, var(--surface)); border-color: var(--c); }
-.gcard .gname { font-weight: 700; font-size: 14px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.5em; }
+.gcard { flex: 0 0 auto; width: 152px; scroll-snap-align: start; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.gcard[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.gcard .gname { font-weight: 600; font-size: 13px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.5em; }
 .gcard .bar { display: block; }
-.gcard .gfoot { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); gap: 6px; }
-.gcard .gfoot b { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
-.paceword { font-size: 12px; font-weight: 600; white-space: nowrap; }
-.paceword.ahead, .paceword.ontrack, .paceword.done { color: var(--accent); }
+.gcard .gfoot { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); gap: 8px; }
+.gcard .gfoot b { color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.paceword { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.paceword.ahead, .paceword.ontrack, .paceword.done { color: var(--ink); }
 .paceword.behind { color: var(--warn); }
-.ghead { font-family: var(--font-body); display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin: 22px 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.ghead i { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--line)); flex: none; }
+.ghead { font-family: var(--font-body); display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin: 24px 0 8px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.ghead i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--line)); flex: none; }
+.idot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 8px; vertical-align: 2px; flex: none; }
+.keystat { margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.keystat p { margin: 0; font-size: 13px; color: var(--muted); }
+.keystat .kv { display: block; font-size: var(--t-title); font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; margin: 4px 0; }
 /* Shopping */
-.shophead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: var(--radius); background: linear-gradient(135deg, var(--sunny), var(--accent-soft)); }
-.shophead p { margin: 0; } .shophead .big { font-family: var(--font-display); font-weight: 700; font-size: 20px; }
-.shophead .r { text-align: right; font-size: 14px; color: var(--muted); } .shophead .r b { display: block; color: var(--ink); font-size: 17px; }
-.budget { margin-top: 10px; font-size: 13px; color: var(--muted); }
-.budget .two { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--accent-bright) 16%, transparent); margin-top: 6px; }
-.budget .two i { display: block; height: 100%; } .budget .two i:first-child { background: var(--accent-bright); } .budget .two i + i { background: color-mix(in srgb, var(--accent-bright) 45%, transparent); }
+.shophead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.shophead p { margin: 0; font-size: 13px; color: var(--muted); } .shophead .big { display: block; font-family: var(--font-display); font-weight: 600; font-size: var(--t-title); line-height: 1.15; color: var(--ink); }
+.shophead .r { text-align: right; font-size: 13px; color: var(--muted); } .shophead .r b { display: block; color: var(--ink); font-size: 17px; font-weight: 600; }
+.budget { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.budget .two { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); margin-top: 8px; }
+.budget .two i { display: block; height: 100%; } .budget .two i:first-child { background: var(--ink); } .budget .two i + i { background: var(--muted); }
 .budget .two.over i:first-child, .budget .two.over i + i { background: var(--warn); }
 .qty { color: var(--muted); font-weight: 600; }
-.row .sub .chip.auto { background: var(--rest-soft); color: var(--rest); }
+.row .sub .chip.auto { color: var(--muted); }
 .row .sub .tip { color: var(--warn); } .row .sub .warnt { color: var(--warn); }
-.check.cart { --c: var(--accent); }
+
 button.rowmain { flex: 1; min-width: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.shopadd { display: flex; gap: 8px; margin-top: 14px; } .shopadd input { flex: 1; }
+.shopadd { display: flex; gap: 8px; margin-top: 16px; } .shopadd input { flex: 1; }
 .cartbar { position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 14; padding: 0 max(16px, env(safe-area-inset-left, 0px)) 8px; pointer-events: none; }
-.cartbar .in { pointer-events: auto; max-width: 528px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--ink); color: var(--bg); box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 14px; }
-.cartbar b { font-size: 16px; } .cartbar .btn { min-height: 44px; background: var(--accent-bright); color: #fff; }
-.days { margin-top: 6px; } .days .bar { height: 6px; } .days .bar.lo { --c: var(--warn); }
-.wsum { margin-top: 14px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
-.wsum p { margin: 0; } .wsum .big { font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.wsplit { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); margin: 10px 0 8px; gap: 2px; } .wsplit i { display: block; height: 100%; }
-.wsum .legend { flex-wrap: wrap; gap: 4px 14px; font-variant-numeric: tabular-nums; }
-.must { background: #d6336c; } .want { background: #3b6fe0; } .someday { background: #8c95a8; }
-.wgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 10px; margin-top: 12px; }
-.wtile { position: relative; height: 168px; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); color: #fff; }
-.wtile.u1 { grid-column: span 2; height: 196px; } .wtile.u3 { height: 136px; }
+.cartbar .in { pointer-events: auto; max-width: 528px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: var(--radius); background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 17px; }
+.cartbar b { font-size: 17px; font-weight: 600; } .cartbar .btn { min-height: 44px; }
+.days { margin-top: 8px; } .days .bar { height: 6px; } .days .bar.lo { --c: var(--warn); }
+.wsum { margin-top: 16px; padding: 16px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.wsum p { margin: 0; } .wsum .big { font-family: var(--font-display); font-size: var(--t-title); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.wsplit { display: none; }
+.wsum .legend { flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
+.legend .must, .legend .want, .legend .someday { display: none; }
+.wgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; margin-top: 12px; }
+.wtile { position: relative; height: 136px; border-radius: var(--radius); overflow: hidden; background: var(--surface) !important; border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--ink); }
+.wtile.u1 { grid-column: span 2; height: 136px; } .wtile.u3 { height: 136px; }
 .wopen { position: absolute; inset: 0; width: 100%; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
-.wph { position: absolute; left: 14px; right: 14px; top: 46px; font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: .95; letter-spacing: -.03em; color: rgba(255, 255, 255, .32); overflow: hidden; max-height: 60px; overflow-wrap: anywhere; }
-.wtile.u1 .wph { font-size: 46px; max-height: 92px; } .wtile:not(.u1) .wph { display: none; }
-.wprice { position: absolute; top: 10px; left: 10px; padding: 5px 9px; border-radius: 9px; background: #f2b32a; color: #2b1f00; font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1; transform: rotate(-3deg); box-shadow: 0 3px 10px rgba(0, 0, 0, .18); font-variant-numeric: tabular-nums; }
-.wov { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 12px 11px; background: linear-gradient(to bottom, rgba(8, 10, 14, 0), rgba(8, 10, 14, .78)); display: grid; gap: 3px; justify-items: start; }
-.wov b { font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .wtile.u1 .wov b { font-family: var(--font-display); font-size: 21px; }
-.wov small { font-size: 12px; opacity: .8; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wurg { font-size: 11.5px; font-weight: 700; padding: 3px 7px; border-radius: 7px; color: #fff; } .wurg.want { background: rgba(59, 111, 224, .9); } .wurg.someday { background: rgba(20, 24, 32, .45); }
-.wtick { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .94); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); cursor: pointer; }
-.wtick svg { width: 20px; height: 20px; stroke: #2a2e37; opacity: .4; } .wtick:active { transform: scale(.9); }
-.wempty { margin-top: 16px; padding: 24px 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; display: grid; justify-items: center; gap: 8px; }
-.wempty h3 { margin: 0; font-family: var(--font-display); font-size: 20px; } .wempty .hint { max-width: 34ch; }
-.wghost { display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 26px; gap: 6px; margin-bottom: 4px; }
-.wghost i { border-radius: 10px; background: var(--bg); border: 1px dashed var(--line); grid-row: span 2; } .wghost i:first-child { grid-column: span 2; grid-row: span 3; background: #f2b32a; border: 0; opacity: .85; } .wghost i:nth-child(3) { grid-row: span 3; }
-.spendbig { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.1; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
-.catrow { display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.catrow:first-child { border-top: 0; } .catrow .bar { grid-column: 2 / 4; height: 6px; } .catrow b { font-variant-numeric: tabular-nums; }
-.step2 { display: flex; align-items: center; gap: 4px; flex: none; } .step2 button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 20px; color: var(--accent); cursor: pointer; }
-.tripln { flex-wrap: wrap; row-gap: 8px; } .tripln .main { flex: 1 1 100%; } .tripin { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding-right: 14px; }
-.qstep { display: flex; align-items: center; gap: 2px; flex: none; margin-left: 6px; } .qstep b { min-width: 28px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
-.qstep button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 20px; line-height: 1; color: var(--accent); cursor: pointer; } .qstep button[disabled] { opacity: .3; cursor: default; }
-.step2 input { width: 58px; text-align: center; font-weight: 700; padding: 6px 4px; min-height: 40px; }
-.pricein { width: 92px; flex: none; text-align: right; min-height: 40px; padding: 6px 8px; }
-.peek { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 8px 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14px; }
-.peek .em { font-size: 22px; } .peek b { font-weight: 700; } .peek .w { color: var(--warn); font-weight: 600; } .peek button { margin-left: auto; flex: none; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wph { display: none; }
+
+.wprice { position: absolute; top: 16px; left: 16px; font-weight: 600; font-size: 17px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wov { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 16px 12px; display: grid; gap: 4px; justify-items: start; }
+.wov b { font-size: 17px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } 
+.wov small { font-size: 13px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wurg { font-size: 13px; font-weight: 400; color: var(--muted); } .wurg.must { color: var(--ink); font-weight: 600; }
+.wtick { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--muted) 60%, var(--line)); background: var(--surface); display: grid; place-items: center; cursor: pointer; }
+.wtick svg { width: 20px; height: 20px; stroke: var(--muted); opacity: .6; }
+.wempty { margin-top: 16px; padding: 24px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; display: grid; justify-items: center; gap: 8px; }
+.wempty h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; } .wempty .hint { max-width: 34ch; }
+.wghost { display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 26px; gap: 8px; margin-bottom: 4px; }
+.wghost i { border-radius: var(--radius); background: var(--bg); border: 1px dashed var(--line); grid-row: span 2; } .wghost i:first-child { grid-column: span 2; grid-row: span 3; } .wghost i:nth-child(3) { grid-row: span 3; }
+.spendbig { font-family: var(--font-display); font-size: var(--t-title); font-weight: 600; line-height: 1.1; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.catrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 17px; }
+.catrow:first-child { border-top: 0; } .catrow > span:first-child { display: none; } .catrow .bar { grid-column: 1 / 3; height: 8px; } .catrow b { font-variant-numeric: tabular-nums; }
+.step2 { display: flex; align-items: center; gap: 4px; flex: none; } .step2 button { width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 17px; color: var(--accent-text); cursor: pointer; }
+.tripln { flex-wrap: wrap; row-gap: 8px; } .tripln .main { flex: 1 1 100%; } .tripin { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding-right: 16px; }
+.qstep { display: flex; align-items: center; gap: 4px; flex: none; margin-left: 8px; } .qstep b { min-width: 28px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qstep button { width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 17px; line-height: 1; color: var(--accent-text); cursor: pointer; } .qstep button[disabled] { opacity: .3; cursor: default; }
+.step2 input { width: 60px; text-align: center; font-weight: 600; padding: 8px 4px; min-height: 40px; }
+.pricein { width: 92px; flex: none; text-align: right; min-height: 40px; padding: 8px 8px; }
+.peek { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 8px 8px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 17px; }
+.peek .em { display: none; } .peek b { font-weight: 600; } .peek .w { color: var(--warn); font-weight: 600; } .peek button { margin-left: auto; flex: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid2 .card { gap: 4px; }
-.ghead .cnt { margin-left: auto; font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 600; }
-.cweek { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 12px 8px; border-radius: var(--radius); background: linear-gradient(135deg, var(--sunny), var(--warn-soft)); }
-.cweek p { margin: 0; flex: 1; text-align: center; } .cweek .big { display: block; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
-.cweek .eyebrow { display: block; } .cweek .mini { font-size: 22px; min-width: 44px; } .cweek .mini[disabled] { opacity: .25; }
+.ghead .cnt { margin-left: auto; font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.cweek { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 8px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.cweek p { margin: 0; flex: 1; text-align: center; } .cweek .big { display: block; font-family: var(--font-display); font-weight: 600; font-size: var(--t-title); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cweek .eyebrow { display: block; } .cweek .mini { font-size: 17px; min-width: 44px; } .cweek .mini[disabled] { opacity: .25; }
 .cadd { display: flex; gap: 8px; margin-top: 12px; }
-.cchips { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
-.cchips button { flex: none; font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.crow .em { font-size: 22px; width: 30px; text-align: center; flex: none; }
-.crow .lv { color: var(--warn); letter-spacing: 1px; }
-.crow .got { display: flex; gap: 2px; flex: none; } .crow .got .mini { padding: 6px 8px; min-height: 40px; }
-.chip.had { background: var(--warn-soft); color: var(--warn); }
-.sumcard { margin-top: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
-.sumcard h3 { margin: 0; font-family: var(--font-display); font-size: 18px; } .sumcard .eyebrow { display: block; margin-bottom: 2px; }
-.sumbig { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 4px; } .sumbig b { font-family: var(--font-display); font-size: 40px; line-height: 1; }
-.sumbig span { color: var(--muted); font-size: 14px; } .sumbig .dn { color: var(--accent); font-weight: 600; } .sumbig .up { color: var(--warn); font-weight: 600; }
-.split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); margin: 10px 0 6px; }
-.split i { display: block; height: 100%; } .split .a { background: var(--accent-bright); } .split .b { background: var(--warn); }
-.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-.sumsec { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); } .sumsec .lab { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
-.toprow { display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 0; font-size: 15px; } .toprow small { color: var(--muted); font-size: 13px; }
-.slots { display: grid; grid-template-columns: 84px 1fr 22px; gap: 8px 10px; align-items: center; font-size: 14px; } .slots .bar { height: 8px; } .slots b { text-align: right; font-variant-numeric: tabular-nums; }
-.slots .bar.pk { --c: var(--warn); }
-.dcols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 70px; }
-.dcols div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 11px; color: var(--muted); font-weight: 600; }
-.dcols i { display: block; width: 100%; max-width: 28px; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--warn) 70%, transparent); min-height: 3px; }
-.insight { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--sunny); font-size: 14px; }
-.still { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 15px; } .still span:first-child { font-size: 20px; } .still .nm { flex: 1; } .still .mini { min-height: 40px; padding: 6px 8px; }
-.ghead .em { font-size: 15px; letter-spacing: 0; }
-.row.slim { min-height: 56px; padding: 6px 14px 6px 8px; }
-.row.slim .title { font-weight: 500; }
-.row .em { margin-right: 6px; }
+.cchips { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; padding-bottom: 4px; scrollbar-width: none; }
+.cchips button { flex: none; font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.crow .em { display: none; }
+.crow .lv { color: var(--muted); letter-spacing: 1px; }
+.crow .got { display: flex; gap: 4px; flex: none; } .crow .got .mini { padding: 8px 8px; min-height: 40px; }
+.chip.had { color: var(--ink); font-weight: 600; }
+.sumcard { margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.sumcard h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; } .sumcard .eyebrow { display: block; margin-bottom: 4px; }
+.sumbig { display: flex; align-items: baseline; gap: 12px; margin: 12px 0 4px; } .sumbig b { font-family: var(--font-display); font-size: var(--t-title); font-weight: 600; line-height: 1.15; }
+.sumbig span { color: var(--muted); font-size: 13px; } .sumbig .dn { color: var(--ink); font-weight: 600; } .sumbig .up { color: var(--ink); font-weight: 600; }
+.split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); margin: 12px 0 8px; }
+.split i { display: block; height: 100%; } .split .a { background: var(--ink); } .split .b { background: var(--muted); }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); } .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.sumsec { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } .sumsec .lab { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); margin: 0 0 8px; }
+.toprow > span:first-child { display: none; }
+.toprow { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 4px 0; font-size: 17px; } .toprow small { color: var(--muted); font-size: 13px; }
+.slots { display: grid; grid-template-columns: 84px 1fr 22px; gap: 8px 12px; align-items: center; font-size: 13px; } .slots .bar { height: 8px; } .slots b { text-align: right; font-variant-numeric: tabular-nums; }
+
+.dcols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 70px; }
+.dcols div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 13px; color: var(--muted); font-weight: 600; }
+.dcols i { display: block; width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: var(--ink); min-height: 4px; }
+.insight { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: 17px; }
+.still { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 17px; } .still span:first-child { display: none; } .still .nm { flex: 1; } .still .mini { min-height: 40px; padding: 8px 8px; }
+
+.row.slim { min-height: 56px; padding: 8px 16px 8px 8px; }
+.row.slim .title { font-weight: 400; }
+.row .em { margin-right: 8px; }
 .row .stat { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; max-width: 45%; }
 .row .stat.warn { color: var(--warn); font-weight: 600; }
-.row .stat.hi { color: var(--warn); font-weight: 700; }
-.fold { font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: none; border: 0; padding: 14px 2px 6px; min-height: 44px; cursor: pointer; }
-.focusbar { margin: 12px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
-.tip { font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
+.row .stat.hi { color: var(--warn); font-weight: 600; }
+.fold { font: inherit; font-size: 17px; font-weight: 600; color: var(--muted); background: none; border: 0; padding: 16px 4px 8px; min-height: 44px; cursor: pointer; }
+.focusbar { margin: 12px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 17px; }
+.tip { font-size: 13px; color: var(--muted); margin: 12px 4px 0; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.swatches button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--surface); background: var(--c); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; font-size: 12px; color: var(--muted); }
+.swatches button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--surface); background: var(--c); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; font-size: 13px; color: var(--muted); }
 .swatches button.none { background: var(--bg); }
-.swatches button[aria-checked="true"] { box-shadow: 0 0 0 2.5px var(--ink); }
-.emojis { display: flex; flex-wrap: wrap; gap: 6px; }
-.emojis button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 20px; cursor: pointer; padding: 0; }
-.emojis button[aria-checked="true"] { border-color: var(--ink); background: var(--accent-soft); }
-.toast { position: fixed; left: 50%; bottom: calc(146px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20; width: min(528px, calc(100% - 32px)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 15px; }
+.swatches button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.emojis { display: flex; flex-wrap: wrap; gap: 8px; }
+.emojis button { width: 40px; height: 40px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg); font-size: 17px; cursor: pointer; padding: 0; }
+.emojis button[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.toast { position: fixed; left: 50%; bottom: calc(146px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20; width: min(528px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: var(--radius); background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 17px; }
 .toast span { flex: 1; min-width: 0; }
-.toast button { font: inherit; font-weight: 700; color: var(--accent-bright); background: none; border: 0; padding: 8px 10px; min-height: 40px; cursor: pointer; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toast button { color: #0d6b4f; } }
-:root[data-theme="dark"] .toast button { color: #0d6b4f; }
-.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
-.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: .95; }
+.toast button { font: inherit; font-weight: 600; color: var(--accent-text); background: none; border: 0; padding: 8px 12px; min-height: 40px; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
-  .check.pop { animation: pop .35s ease; }
-  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
   .toast { animation: rise .25s ease; }
   @keyframes rise { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  .confetti i { animation: fall 1.6s ease-in forwards; }
-  @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .9; } }
 }
 /* v1.5: + button, sheets, swipe rows, time of day, goal trend, habit strength */
-.fab { position: fixed; right: max(18px, calc(50% - 262px)); bottom: calc(74px + env(safe-area-inset-bottom, 0px)); z-index: 15; width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 20px rgba(18, 122, 92, .35); display: grid; place-items: center; cursor: pointer; }
+.fab { position: fixed; right: max(18px, calc(50% - 262px)); bottom: calc(74px + env(safe-area-inset-bottom, 0px)); z-index: 15; width: 56px; height: 56px; border-radius: var(--radius); border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: none; display: grid; place-items: center; cursor: pointer; }
 .fab svg { width: 28px; height: 28px; }
 .sheet-wrap { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-.sheet-bg { position: absolute; inset: 0; background: rgba(25, 20, 10, .38); border: 0; padding: 0; cursor: pointer; }
-.sheet { position: relative; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 26px 26px 0 0; padding: 8px 16px calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
-.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; }
-.sheet h2 { margin-top: 10px; }
+.sheet-bg { position: absolute; inset: 0; background: rgba(0, 0, 0, .4); border: 0; padding: 0; cursor: pointer; }
+.sheet { position: relative; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: var(--radius) var(--radius) 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+.sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 4px; }
+.sheet h2 { margin-top: 12px; }
 .sheet form.card, .sheet .card { border: 0; box-shadow: none; background: transparent; padding: 0; }
 html.sheet-open, html.sheet-open body { overflow: hidden; }
-.parse { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; }
-.parse .chip { font-size: 13px; padding: 3px 10px; }
+.parse { display: flex; flex-wrap: wrap; gap: 8px; min-height: 24px; }
+.parse .chip { font-size: 13px; padding: 4px 0; margin-right: 8px; }
 .moreadd { display: flex; flex-wrap: wrap; gap: 8px; }
 .srow { position: relative; overflow: hidden; touch-action: pan-y; border-top: 1px solid var(--line); }
 .srow:first-child { border-top: 0; }
 .srow > .row { border-top: 0; background: var(--surface); position: relative; z-index: 1; }
 .srow .acts { position: absolute; inset: 0 0 0 auto; display: flex; z-index: 0; }
-.srow .acts button { font: inherit; font-size: 13px; font-weight: 700; border: 0; width: 76px; color: var(--accent-ink); cursor: pointer; }
-.srow .acts .a1 { background: var(--rest); }
+.srow .acts button { font: inherit; font-size: 13px; font-weight: 600; border: 0; width: 76px; color: var(--accent-ink); cursor: pointer; }
+.srow .acts .a1 { background: var(--muted); }
 .srow .acts .a2 { background: var(--accent); }
-.seg { display: inline-flex; margin-top: 14px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--line) 70%, transparent); gap: 2px; }
-.seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 9px; min-height: 34px; cursor: pointer; }
-.seg.tvseg { display: flex; } .seg.tvseg button { flex: 1 1 auto; padding: 6px 6px; white-space: nowrap; }
-.nb { --nb-paper: #fbf7ee; --nb-desk: #efe7d6; --nb-ink: #2b2b2b; --nb-soft: #6b6359; --nb-rule: #c9d8ea; --nb-margin: #e8a3a3; --nb-blue: #1f4e9c; --nb-tape: rgba(236, 214, 150, .78); --nb-card: #fffdf7; --nb-line: 44px;
-  --hand: "Caveat", "Patrick Hand", "Bradley Hand", cursive; --neat: "Patrick Hand", "Caveat", cursive; margin-top: 14px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nb { --nb-paper: #1f1e1b; --nb-desk: #151513; --nb-ink: #ece6da; --nb-soft: #a59c8f; --nb-rule: #33404f; --nb-margin: #6a3a3a; --nb-blue: #8fb3ff; --nb-tape: rgba(150, 128, 72, .6); --nb-card: #2a2825; } }
-:root[data-theme="dark"] .nb { --nb-paper: #1f1e1b; --nb-desk: #151513; --nb-ink: #ece6da; --nb-soft: #a59c8f; --nb-rule: #33404f; --nb-margin: #6a3a3a; --nb-blue: #8fb3ff; --nb-tape: rgba(150, 128, 72, .6); --nb-card: #2a2825; }
-/* Divider tabs along the top of the notebook */
-.ptabs { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px 0; scrollbar-width: none; scroll-padding-inline: 16px; }
+.seg { display: inline-flex; margin-top: 16px; padding: 4px; border-radius: var(--radius); background: var(--tint); gap: 4px; }
+.seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 8px 12px; border-radius: var(--radius); min-height: 36px; cursor: pointer; }
+.seg.tvseg { display: flex; } .seg.tvseg button { flex: 1 1 auto; padding: 8px 8px; white-space: nowrap; }
+.nb { margin-top: 16px; }
+.ptabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; scroll-padding-inline: 16px; }
 .ptabs::-webkit-scrollbar { display: none; }
-.ptabs button { flex: none; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 0; min-height: 48px; max-width: 170px; padding: 5px 14px 6px; border: 0; border-radius: 12px 12px 0 0; background: var(--tab, #f3e3b3); color: var(--nb-ink); cursor: pointer; box-shadow: inset 0 -6px 8px -6px rgba(0,0,0,.18); transform: translateY(4px); transition: transform .15s; }
-.ptabs button.c1 { --tab: #d9e6f5; } .ptabs button.c2 { --tab: #f4d4d0; } .ptabs button.c3 { --tab: #d8ecd9; }
-.ptabs button b { font-family: var(--hand); font-size: 22px; font-weight: 700; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ptabs button small { font-size: 11px; color: var(--nb-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ptabs button[aria-selected="true"] { background: var(--nb-paper); transform: none; box-shadow: 0 -2px 6px rgba(0,0,0,.06); }
-.ptabs button.past:not([aria-selected="true"]) { opacity: .65; }
-.ptabs .padd { justify-content: center; color: var(--nb-blue); background: transparent; box-shadow: none; font-family: var(--hand); font-size: 22px; font-weight: 700; border: 1.5px dashed color-mix(in srgb, var(--nb-soft) 60%, transparent); border-bottom: 0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ptabs button:not([aria-selected="true"]):not(.padd) { background: color-mix(in srgb, var(--tab, #f3e3b3) 22%, #24231f); } }
-:root[data-theme="dark"] .ptabs button:not([aria-selected="true"]):not(.padd) { background: color-mix(in srgb, var(--tab, #f3e3b3) 22%, #24231f); }
-/* The page: paper, red margin line, ruled lines */
-.nbpage { position: relative; background-color: var(--nb-paper); color: var(--nb-ink); padding: 14px 14px 0 46px; border-radius: 0 4px 4px 4px; box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 8px 24px rgba(0,0,0,.06);
-  background-image: linear-gradient(90deg, transparent 32px, var(--nb-margin) 32px, var(--nb-margin) 33.5px, transparent 33.5px); }
-.nbpage.nbempty { border-radius: 4px; padding-top: 18px; }
+.ptabs button { flex: none; font: inherit; text-align: left; display: flex; flex-direction: column; min-height: 48px; max-width: 168px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ptabs button b { font-size: 17px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptabs button small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ptabs button[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ptabs button[aria-selected="true"] b { color: var(--accent-text); }
+.ptabs button.past:not([aria-selected="true"]) b { color: var(--muted); }
+.ptabs .padd { justify-content: center; color: var(--accent-text); font-weight: 600; border-style: dashed; }
+.nbpage { margin-top: 12px; background: var(--surface); color: var(--ink); padding: 16px 16px 8px; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.nbpage.nbempty { padding-top: 16px; }
 .phead .ptop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.phead h2 { margin: 0; font-family: var(--hand); font-size: 38px; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; color: var(--nb-ink); }
-.nbedit { font-family: var(--hand); font-size: 21px; font-weight: 700; color: var(--nb-blue); background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
-.phead .pwhen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--nb-soft); margin: 2px 0 0; }
-.phead .pwhen .chip { background: color-mix(in srgb, var(--nb-blue) 14%, transparent); color: var(--nb-blue); }
-.phead .pwhen .chip.auto { background: color-mix(in srgb, var(--nb-soft) 18%, transparent); color: var(--nb-soft); }
-.pnote { position: relative; margin: 18px 4px 6px -12px; padding: 12px 14px 10px; background: var(--nb-card); font-family: var(--neat); font-size: 18px; line-height: 1.4; color: var(--nb-ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); transform: rotate(-.6deg); border-radius: 2px; overflow-wrap: anywhere; }
-.pnote .tape { position: absolute; top: -10px; left: 38%; width: 72px; height: 20px; background: var(--nb-tape); transform: rotate(-3deg); }
-.nbprog { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-family: var(--hand); font-size: 21px; color: var(--nb-soft); }
-.nbprog .pbar { flex: 1; height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--nb-rule) 70%, transparent); overflow: hidden; }
-.nbprog .pbar i { display: block; height: 100%; background: var(--nb-blue); border-radius: 99px; transition: width .3s; }
-.nbadd { display: flex; align-items: center; gap: 8px; min-height: var(--nb-line); margin-top: 6px; border-bottom: 1px solid var(--nb-rule); }
-.nbadd > span { font-family: var(--hand); font-size: 26px; font-weight: 700; color: var(--nb-blue); width: 18px; margin-left: -26px; text-align: center; }
-.nbadd input { font-family: var(--hand); font-size: 23px; background: transparent; border: 0; border-radius: 0; padding: 0 2px; min-height: 42px; color: var(--nb-ink); }
-.nbadd input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--nb-blue); }
-.nbbtn { font-family: var(--hand); font-size: 22px; font-weight: 700; color: var(--nb-blue); background: transparent; border: 1.5px dashed var(--nb-blue); border-radius: 16px; padding: 0 14px; min-height: 36px; cursor: pointer; }
-.nbh { margin: 14px 0 0; min-height: var(--nb-line); display: flex; align-items: flex-end; gap: 8px; padding-bottom: 2px; border-bottom: 1px solid var(--nb-rule); font-family: var(--hand); font-size: 27px; font-weight: 700; color: var(--nb-blue); line-height: 1.2; }
-.nbh small { font-size: 18px; color: var(--nb-soft); font-weight: 500; }
-.nbtxt { font-family: var(--neat); font-size: 18px; line-height: 1.5; color: var(--nb-soft); margin: 10px 0; }
-.nbempty .nbbtn { margin: 6px 0 4px; }
-.nbrow { display: flex; align-items: center; gap: 6px; min-height: var(--nb-line); border-bottom: 1px solid var(--nb-rule); }
-.nbbox { flex: none; width: 44px; height: 44px; margin-left: -48px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
-.nbbox span { width: 22px; height: 22px; border: 2px solid var(--nb-ink); border-radius: 3px 5px 3px 4px; transform: rotate(-2deg); display: grid; place-items: center; font-family: var(--hand); font-size: 30px; font-weight: 700; line-height: 0; color: var(--nb-blue); opacity: .8; }
-.nbrow.done .nbbox span { border-color: var(--nb-soft); }
-.nbitem { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; text-align: left; font: inherit; color: var(--nb-ink); background: none; border: 0; padding: 6px 0 4px; min-height: 44px; cursor: pointer; }
-.nbname { font-family: var(--hand); font-size: 25px; font-weight: 500; line-height: 1.15; overflow-wrap: anywhere; }
-.nbqty { font-family: var(--hand); font-size: 23px; font-weight: 700; color: var(--nb-blue); }
-.nbnote { font-family: var(--neat); font-size: 16px; color: var(--nb-soft); overflow-wrap: anywhere; }
-.nbnote::before { content: "— "; }
-.nbrow.done .nbname, .nbrow.done .nbqty { color: var(--nb-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--nb-blue) 70%, transparent); text-decoration-thickness: 2px; }
+.phead h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; color: var(--ink); }
+.nbedit { font: inherit; font-size: 17px; font-weight: 600; color: var(--accent-text); background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
+.phead .pwhen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.pnote { margin: 12px 0 4px; padding: 12px 16px; background: var(--tint); font-size: 17px; line-height: 1.4; color: var(--ink); border-radius: var(--radius); overflow-wrap: anywhere; }
+.pnote .tape { display: none; }
+.nbprog { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.nbprog .pbar { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.nbprog .pbar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
+.nbadd { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.nbadd > span { display: none; }
+.nbbtn { font: inherit; font-size: 17px; font-weight: 600; color: var(--accent-text); background: transparent; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; min-height: 44px; cursor: pointer; }
+.nbh { margin: 16px 0 0; display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.nbh small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.nbtxt { font-size: 17px; line-height: 1.4; color: var(--muted); margin: 12px 0; }
+.nbempty .nbbtn { margin: 8px 0 4px; }
+.nbrow { display: flex; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid var(--line); }
+.nbbox { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+.nbbox span { width: 28px; height: 28px; border: 2px solid color-mix(in srgb, var(--muted) 60%, var(--line)); border-radius: 50%; display: grid; place-items: center; font-size: 0; color: var(--accent-ink); }
+.nbrow.done .nbbox span { background: var(--accent); border-color: var(--accent); }
+.nbrow.done .nbbox span::after { content: ""; width: 12px; height: 6px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-2px) rotate(-45deg); }
+.nbitem { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 0; min-height: 44px; cursor: pointer; }
+.nbname { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.nbqty { font-size: 17px; font-weight: 600; color: var(--ink); }
+.nbnote { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; flex-basis: 100%; }
+.nbrow.done .nbname, .nbrow.done .nbqty { color: var(--muted); text-decoration: line-through; }
 .pacts { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
-.nbfill { height: calc(var(--nb-line) * 2); margin: 0 -14px 0 -46px; background-image: linear-gradient(90deg, transparent 32px, var(--nb-margin) 32px, var(--nb-margin) 33.5px, transparent 33.5px), repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--nb-line) - 1px), var(--nb-rule) calc(var(--nb-line) - 1px), var(--nb-rule) var(--nb-line)); }
-#pl-n { font-family: inherit; font-size: 16px; min-height: 84px; }
-.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .two-col label, .two-col input { min-width: 0; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
-.ghead .now { margin-left: 6px; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--accent); background: var(--accent-soft); padding: 1px 8px; border-radius: 99px; }
+.nbfill { display: none; }
+#pl-n { font-family: inherit; font-size: 17px; min-height: 84px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .two-col label, .two-col input { min-width: 0; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent-text); box-shadow: var(--shadow); }
+.ghead .now { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .trend { display: block; width: 100%; height: 64px; }
-.trendaxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -2px; }
-.heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
-.heat i { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--line) 45%, transparent); }
-.heat i.on { background: var(--c, var(--accent-bright)); }
+.trendaxis { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.heat i { aspect-ratio: 1; border-radius: 4px; background: color-mix(in srgb, var(--line) 45%, transparent); }
+.heat i.on { background: var(--ink); }
 .heat i.miss { background: var(--line); }
-.heat i.rest { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rest); }
+.heat i.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
 .heat i.fut { background: transparent; }
-.heatkey { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
-.heatkey i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-.strength { display: flex; align-items: center; gap: 14px; }
+.heatkey { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+.heatkey i { display: inline-block; width: 10px; height: 10px; border-radius: 4px; margin-right: 4px; vertical-align: -1px; }
+.strength { display: flex; align-items: center; gap: 16px; }
 .strength .ring { width: 72px; height: 72px; }
 .strength p { margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -389,41 +370,51 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
   .srow > .row.snap { transition: transform .18s ease; }
 }
 /* Pickers: tap a pill for the date or priority. The date pill opens the phone's own date picker. */
-.pickrow { display: flex; flex-direction: column; gap: 6px; }
+.pickrow { display: flex; flex-direction: column; gap: 8px; }
 .pickrow > .hint { font-weight: 600; }
-.pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.pills button, .pills label.pill { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills button, .pills label.pill { font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
 .pills [aria-checked="true"], .pills label.pill.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.pills button.hi[aria-checked="true"] { background: var(--warn); border-color: var(--warn); color: var(--surface); }
-.pills button.lo[aria-checked="true"] { background: var(--rest); border-color: var(--rest); color: var(--surface); }
 label.pill input[type="date"] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; cursor: pointer; }
 label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Goal steps */
 .msl { display: flex; flex-direction: column; gap: 8px; }
-.msrow { display: flex; gap: 6px; align-items: center; }
+.msrow { display: flex; gap: 8px; align-items: center; }
 .msrow input[name="ms-name"] { flex: 1; min-width: 0; }
 .msrow .pills { flex: none; flex-wrap: nowrap; }
-.msrow .pills label.pill { min-height: 44px; padding: 0 10px; font-size: 13px; }
-.msrow .mini { flex: none; width: 36px; padding: 0; font-size: 16px; }
-.steps { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.msrow .pills label.pill { min-height: 44px; padding: 0 12px; font-size: 13px; }
+.msrow .mini { flex: none; width: 36px; padding: 0; font-size: 17px; }
+.steps { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .steps .sh { font-size: 13px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
-.step { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.step .check { width: 32px; height: 32px; border-width: 2px; }
+.step { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.step .check { width: 32px; height: 32px; }
 .step .check svg { width: 18px; height: 18px; }
-.step .sname { flex: 1; min-width: 0; font-size: 15px; }
+.step .sname { flex: 1; min-width: 0; font-size: 17px; }
 .step.done .sname { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
-.step .stat { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.step .stat { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .step .stat.warn { color: var(--warn); font-weight: 600; }
 /* Goals tab: a summary on top, each goal folded to one card until tapped */
 .gsum { margin: 0 0 4px; }
-.gsum .bar { margin-top: 6px; }
-.gfold { font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
-.gfold .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; width: 100%; }
+.gsum .bar { margin-top: 8px; }
+.gfold { font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+.gfold .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; width: 100%; }
 .gfold .gmeta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .gfold .chev { color: var(--muted); font-size: 13px; transition: transform .15s; display: inline-block; }
 .gfold[aria-expanded="true"] .chev { transform: rotate(90deg); }
-.gfold .em { margin-right: 6px; }
+.gfold .em { margin-right: 8px; }
 .goal .next { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One filled button per screen: the + button (or the one marked primary). Everything else in the page is outline. */
+#view .btn { background: transparent; color: var(--accent-text); border: 1px solid var(--line); }
+#view .btn.primary, .cartbar .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#view .btn.danger { color: var(--warn); }
+.kv { display: block; font-size: var(--t-title); font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.nbprog { flex-direction: column; align-items: stretch; gap: 8px; } .nbprog .kv { display: inline; }
+.strength p .hint { display: block; }
+/* Pressed state on everything you can tap */
+@media (prefers-reduced-motion: no-preference) { button, label.pill, summary { transition: transform .1s ease, filter .1s ease, opacity .1s ease; } }
+button:not(:disabled):active, label.pill:active, summary:active { transform: scale(.97); }
+.btn:not(:disabled):active, .fab:active, .cal button:active, .strip button:active { filter: brightness(.92); }
+button.rowmain:active, button.linkish:active, nav.tabs button:active { transform: none; opacity: .6; }
 </style>
 </head>
 <body>
@@ -471,7 +462,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.14.1-web";
+  const VERSION = "v1.15.0-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -964,7 +955,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   }
   // Compares progress with an even pace from the day the goal was made to its deadline.
   function paceStatus(g, p) {
-    if (p >= Number(g.target)) return ["done", "Reached 🎉"];
+    if (p >= Number(g.target)) return ["done", "Reached"];
     if (!g.deadline || !g.createdDay) return null;
     const total = daysBetween(g.createdDay, g.deadline), gone = daysBetween(g.createdDay, today());
     if (gone > total) return ["behind", "Past deadline"];
@@ -995,7 +986,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     if (rate <= 0) return "No progress in the last few weeks yet. One small step gets it moving again.";
     const days = Math.ceil(left / rate); if (days > 3650) return "At this pace it's a long way off. A little more often makes a big difference.";
     const k = addDays(today(), days), dl = g.deadline;
-    return `At your recent pace you'll get there around <b>${fmtDay(k)}</b>${dl ? (k <= dl ? ", before your deadline. 🎯" : `, a bit after ${fmtDay(dl)}. A small push closes the gap.`) : "."}`;
+    return `At your recent pace you'll get there around <b>${fmtDay(k)}</b>${dl ? (k <= dl ? ", before your deadline." : `, a bit after ${fmtDay(dl)}. A small push closes the gap.`) : "."}`;
   }
   function trendSvg(g, ser) {
     const W = 300, H = 64, t = today(), end = g.deadline && g.deadline > t ? g.deadline : t;
@@ -1036,7 +1027,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       cells += `<i class="${cls}" title="${fmtDay(k)}"></i>`;
     }
     return `<div class="heat" role="img" aria-label="Last ${weeks} weeks of ${esc(h.name)}, one square per day">${cells}</div>
-      <div class="heatkey" aria-hidden="true"><span><i style="background:var(--c)"></i>Done</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--rest)"></i>Rest</span><span><i style="background:var(--line)"></i>Missed</span></div>`;
+      <div class="heatkey" aria-hidden="true"><span><i style="background:var(--c)"></i>Done</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--muted)"></i>Rest</span><span><i style="background:var(--line)"></i>Missed</span></div>`;
   }
   const pctOf = g => Math.min(100, Math.round(goalProgress(g) / g.target * 100));
 
@@ -1081,8 +1072,8 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   function parseChips(q, pickers) {
     const g = q.goalId && goalById(q.goalId), t = today();
     const when = !q.due ? "Anytime" : q.due === t ? "Today" : q.due === addDays(t, 1) ? "Tomorrow" : fmtDay(q.due);
-    return [pickers ? "" : `<span class="chip">📅 ${when}</span>`, q.part ? `<span class="chip">🕑 ${PARTS[q.part]}</span>` : "", pickers ? "" : q.priority === 1 ? `<span class="chip warn">❗ High</span>` : q.priority === 3 ? `<span class="chip rest">Low</span>` : "",
-      g ? `<span class="chip" style="${cvars(goalColor(g))};background:color-mix(in srgb, var(--c) 14%, transparent);color:var(--ink)">${g.emoji ? esc(g.emoji) : "↑"} ${esc(g.name)} +${fmtNum(q.amount ?? 1)}</span>` : ""].join("");
+    return [pickers ? "" : `<span class="chip">${when}</span>`, q.part ? `<span class="chip">${PARTS[q.part]}</span>` : "", pickers ? "" : q.priority === 1 ? `<span class="chip warn">High priority</span>` : q.priority === 3 ? `<span class="chip rest">Low priority</span>` : "",
+      g ? `<span class="chip" style="color:var(--ink)"><span class="idot" style="${cvars(goalColor(g))};margin-right:4px" aria-hidden="true"></span>${g.emoji ? esc(g.emoji) + " " : ""}${esc(g.name)} +${fmtNum(q.amount ?? 1)}</span>` : ""].join("");
   }
 
   // ---------- Colours and emoji ----------
@@ -1103,7 +1094,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
 
   function goalChip(id, extra = "") {
     const g = id && goalById(id);
-    return g ? `<span class="chip" style="${cvars(goalColor(g))};background:color-mix(in srgb, var(--c) 14%, transparent);color:var(--ink)">${g.emoji ? esc(g.emoji) : "↑"} ${esc(g.name)}${extra}</span>` : "";
+    return g ? `<span class="chip"><span class="idot" style="${cvars(goalColor(g))};margin-right:4px" aria-hidden="true"></span>${g.emoji ? esc(g.emoji) + " " : ""}${esc(g.name)}${extra}</span>` : "";
   }
   const amtTag = x => x.goalId && Number(x.amount) ? ` +${fmtNum(x.amount)}` : "";
   function dotsHtml(w) { return `<span class="dots" aria-hidden="true">${w.map(x => `<i class="dot ${x.s === "on" ? "on" : x.s === "rest" ? "rest" : x.s === "off" ? "off" : ""}"></i>`).join("")}</span>`; }
@@ -1160,7 +1151,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const linked = S.habits.filter(h => h.goalId === g.id).length + S.tasks.filter(t => t.goalId === g.id).length;
     const ms = g.milestones || [], msDone = ms.filter(m => m.done).length, nx = nextStep(g), open = ui.openGoal === g.id;
     const head = `<button type="button" class="gfold" data-act="toggleGoal" data-id="${g.id}" aria-expanded="${open}" aria-controls="gb-${g.id}">
-        <span class="top"><span class="title" style="font-weight:700">${emojiOf(g)}${esc(g.name)}</span><span>${ps ? `<span class="paceword ${ps[0]}">${ps[1]}</span> ` : ""}<span class="chev" aria-hidden="true">›</span></span></span>
+        <span class="top"><span class="title" style="font-weight:600">${emojiOf(g)}${esc(g.name)}</span><span>${ps ? `<span class="paceword ${ps[0]}">${ps[1]}</span> ` : ""}<span class="chev" aria-hidden="true">›</span></span></span>
         <span class="bar" role="progressbar" aria-label="${esc(g.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="display:block;width:100%"><i style="width:${pct}%"></i></span>
         <span class="gmeta"><span><b style="color:var(--ink)">${ofTarget(g, p)}</b> · ${pct}%</span>${ms.length ? `<span>${msDone}/${ms.length} steps</span>` : ""}</span>
       </button>`;
@@ -1199,9 +1190,9 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   function renderLocked() {
     const list = backupList(KEEP_DAILY + KEEP_SAFETY);
     return `<div class="card" style="margin-top:12px;border-color:var(--warn)">
-      <p style="margin:0;color:var(--ink);font-weight:700;font-size:18px">Ascend couldn't read your saved data</p>
+      <p style="margin:0;color:var(--ink);font-weight:600;font-size:17px">Ascend couldn't read your saved data</p>
       <p class="hint">Nothing has been changed or deleted, and Ascend won't save anything until this is sorted. This usually means an update has a bug. Check for an update first: a fix may already be out.</p>
-      <div class="btns"><button type="button" class="btn" data-act="checkNow" ${ui.updating ? "disabled" : ""}>${ui.updating ? "Checking…" : "Check for updates"}</button></div>${ui.updMsg ? `<p class="hint" role="status">${esc(ui.updMsg)}</p>` : ""}
+      <div class="btns"><button type="button" class="btn primary" data-act="checkNow" ${ui.updating ? "disabled" : ""}>${ui.updating ? "Checking…" : "Check for updates"}</button></div>${ui.updMsg ? `<p class="hint" role="status">${esc(ui.updMsg)}</p>` : ""}
       <p class="hint">Keep a copy of the data as it is now, so it can be fixed by hand:</p>
       <div class="btns"><button type="button" class="btn ghost" data-act="copyRaw">Copy my data</button><button type="button" class="btn ghost" data-act="saveRaw">Save as file</button></div>
       ${ui.msg ? `<p class="hint" role="status">${esc(ui.msg)}</p>` : ""}
@@ -1218,15 +1209,15 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   function renderWelcome() {
     const b = listBackups().find(x => x.reason !== "unreadable");
     if (b) return `<div class="welcome card">
-      <p style="color:var(--ink);font-weight:700;font-family:var(--font-display);font-size:20px">Pick up where you left off?</p>
+      <p style="color:var(--ink);font-weight:600;font-size:17px">Pick up where you left off?</p>
       <p>There's no data on Today, but Ascend has automatic backups on this phone. Restore one, or start fresh.</p>
       ${backupList(3)}
             <div class="btns"><button type="button" class="btn ghost" data-act="template">Start with "Read 24 books"</button><button type="button" class="btn ghost" data-act="blank">Start blank</button></div>
     </div>`;
     return `<div class="welcome card">
-      <p style="color:var(--ink);font-weight:700;font-family:var(--font-display);font-size:20px">🌱 Turn a big goal into what you do today.</p>
+      <p style="color:var(--ink);font-weight:600;font-size:17px">Turn a big goal into what you do today.</p>
       ${safariNote()}<p>Start from an example, or set things up yourself. Habits and tasks work fine without a goal; you can link one later.</p>
-      <div class="btns"><button type="button" class="btn" data-act="template">Start with "Read 24 books"</button><button type="button" class="btn ghost" data-act="blank">Start blank</button></div>
+      <div class="btns"><button type="button" class="btn primary" data-act="template">Start with "Read 24 books"</button><button type="button" class="btn ghost" data-act="blank">Start blank</button></div>
     </div>`;
   }
 
@@ -1250,15 +1241,14 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   }
   function ring(done, total, color) {
     const r = 24, C = 2 * Math.PI * r, f = total ? Math.min(1, done / total) : 0;
-    return `<div class="ring" role="img" aria-label="${color ? done + " percent" : done + " of " + total + " done"}"><svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/>${f > 0 ? `<circle cx="29" cy="29" r="${r}" fill="none" stroke="${color || "var(--accent-bright)"}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}"/>` : ""}</svg><span aria-hidden="true">${done}/${total}</span></div>`;
+    return `<div class="ring" role="img" aria-label="${color ? done + " percent" : done + " of " + total + " done"}"><svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/>${f > 0 ? `<circle cx="29" cy="29" r="${r}" fill="none" stroke="${color || "var(--ink)"}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}"/>` : ""}</svg><span aria-hidden="true">${done}/${total}</span></div>`;
   }
   const greeting = () => { const h = new Date().getHours(); return h < 5 ? "Hello, night owl" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
   function cheer(done, total, past) {
-    if (!total) return ["A clear day", past ? "Nothing was due that day." : "Add a task below, or enjoy the space."];
-    if (done >= total) return ["All done. Brilliant! 🎉", past ? "That day is fully logged." : "Enjoy the rest of your day."];
-    if (done === 0) return [past ? "Fill in that day" : "Fresh start", past ? "Tap what you did." : "One small step is all it takes."];
-    if (done / total >= 0.5) return ["Over halfway there", `${total - done} to go. You've got this.`];
-    return ["Nice momentum", `${done} done, ${total - done} to go.`];
+    if (!total) return [past ? "Nothing was due that day." : "Nothing due. Add a task with the + button."];
+    if (done >= total) return [past ? "Everything due that day is done." : "Everything due today is done."];
+    if (done === 0) return [past ? "Tap what you did that day." : `${total} to do today.`];
+    return [`${total - done} to go.`];
   }
   function goalStrip(goals) {
     return `<div class="goalstrip" role="group" aria-label="Your goals">${goals.map(g => {
@@ -1298,7 +1288,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   function checkCard() {
     const c = checkStatus(); if (!c) return "";
     const pass = c.opens >= CHECK_OPENS && c.goal >= CHECK_GOAL_DAYS;
-    const head = c.done ? (pass ? "Passed: Ascend fits your routine. 🎉" : "Finished: Ascend didn't quite stick this time.") : `Day ${c.day} of ${CHECK_DAYS}`;
+    const head = c.done ? (pass ? "Passed: Ascend fits your routine." : "Finished: Ascend didn't quite stick this time.") : `Day ${c.day} of ${CHECK_DAYS}`;
     return `<h2>Your 14-day check</h2><div class="card"><p class="hint" style="color:var(--ink)"><b>${head}</b> (${fmtDay(c.start)} to ${fmtDay(c.end)})</p>
       <p class="hint">Opened Ascend: <b>${c.opens} of ${CHECK_OPENS}</b> days needed.<br>Ticked something that counts toward a goal: <b>${c.goal} of ${CHECK_GOAL_DAYS}</b> days needed.</p>
       <p class="hint">${c.done ? "Tell Claude the result, and whether the app helped, to decide what comes next." : "No new features while this runs. Just use Ascend as you normally would."}</p></div>`;
@@ -1321,16 +1311,16 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const overdue = past ? [] : overdueShown();
     const noDate = past ? [] : S.tasks.filter(x => !x.dropped && !x.due && (!x.done || x.doneOn === t));
     const { done, total } = dayCounts(d);
-    const [big, small] = cheer(done, total, past);
+    const [small] = cheer(done, total, past);
     let h = safariNote();
     if (ui.restoredMsg) { h += `<p class="note"><span>${esc(ui.restoredMsg)}</span></p>`; ui.restoredMsg = ""; }
-    h += `<div class="hello"><p><b>${big}</b>${small}</p>${ring(done, total)}</div>`;
+    h += `<div class="hello" role="status"><p>${past ? `Done on ${fmtDay(d)}` : "Done today"}<b>${total ? `${done} of ${total}` : "0"}</b>${small}</p></div>`;
     const cs = !past && checkStatus();
-    if (cs && cs.done && uiPrefs.checkSeen !== cs.start) h += `<p class="note"><span>Your 14-day check is finished: opened on ${cs.opens} days, goal progress on ${cs.goal}. See More for details.</span><button type="button" class="mini" data-act="seenCheck" style="min-height:32px;padding:4px 6px">OK</button></p>`;
-    if (!past && exportDue()) h += `<p class="note"><span>It's been a week since your data was last exported. A copy in Notes or Files keeps it safe if this phone loses it.</span><span style="display:flex;gap:4px"><button type="button" class="mini" data-act="goExport" style="min-height:32px;padding:4px 6px">Export</button><button type="button" class="mini muted" data-act="snoozeExport" style="min-height:32px;padding:4px 6px">Later</button></span></p>`;
+    if (cs && cs.done && uiPrefs.checkSeen !== cs.start) h += `<p class="note"><span>Your 14-day check is finished: opened on ${cs.opens} days, goal progress on ${cs.goal}. See More for details.</span><button type="button" class="mini" data-act="seenCheck" style="min-height:32px;padding:4px 8px">OK</button></p>`;
+    if (!past && exportDue()) h += `<p class="note"><span>It's been a week since your data was last exported. A copy in Notes or Files keeps it safe if this phone loses it.</span><span style="display:flex;gap:4px"><button type="button" class="mini" data-act="goExport" style="min-height:32px;padding:4px 8px">Export</button><button type="button" class="mini muted" data-act="snoozeExport" style="min-height:32px;padding:4px 8px">Later</button></span></p>`;
     if (!past) h += cravePeek(t) + shopPeek(t);
     h += dayStrip(d);
-    if (past) h += `<p class="note"><span>Logging habits for <b>${fmtDay(d)}</b>.</span><button type="button" class="mini" data-act="pickDay" data-day="${t}" style="min-height:32px;padding:4px 6px">Back to today</button></p>`;
+    if (past) h += `<p class="note"><span>Logging habits for <b>${fmtDay(d)}</b>.</span><button type="button" class="mini" data-act="pickDay" data-day="${t}" style="min-height:32px;padding:4px 8px">Back to today</button></p>`;
     if (goals.length && !past) h += goalStrip(goals);
     if (focus) h += `<p class="focusbar"><span>Showing <b>${esc(goalById(focus).name)}</b> only</span><button type="button" class="mini" data-act="focusGoal" data-id="${focus}">Show all</button></p>`;
     // A habit is finished for the day when it's done, resting, or its count for the period is already met.
@@ -1358,7 +1348,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       h += `<div class="list">${grp.map(i => i.row()).join("")}</div>`;
       groups++;
     }
-    if (!open.length) h += `<div class="list" style="margin-top:16px"><div class="empty">${items.length ? "Everything's ticked off. Lovely work. 🌟" : past ? "Nothing was scheduled that day." : "Nothing planned yet. Add a task below, or a habit in Habits."}</div></div>`;
+    if (!open.length) h += `<div class="list" style="margin-top:16px"><div class="empty">${items.length ? "Everything is done." : past ? "Nothing was scheduled that day." : "Nothing planned yet. Add a task below, or a habit in Habits."}</div></div>`;
     if (fin.length) {
       h += `<button type="button" class="fold" data-act="toggleDone" aria-expanded="${!!ui.showDone}">Done (${fin.length}) ${ui.showDone ? "⌃" : "›"}</button>`;
       if (ui.showDone) h += `<div class="list">${fin.map(i => i.row()).join("")}</div>`;
@@ -1374,7 +1364,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     return h + confirmBox();
   }
   function quickAdd() {
-    return `<form class="add" data-form="quick" style="margin-top:16px"><div style="display:flex;gap:8px"><label for="qa" style="flex:1"><span class="sr" hidden>Quick add task</span><input id="qa" name="title" placeholder="Add a task: buy milk tmr evening" maxlength="140" autocomplete="off" enterkeyhint="done" data-parse></label><button class="btn" type="submit" aria-label="Add task">Add</button></div><div class="parse" id="qa-parse" style="margin-top:6px" aria-live="polite"></div></form>`;
+    return `<form class="add" data-form="quick" style="margin-top:16px"><div style="display:flex;gap:8px"><label for="qa" style="flex:1"><span class="sr" hidden>Quick add task</span><input id="qa" name="title" placeholder="Add a task: buy milk tmr evening" maxlength="140" autocomplete="off" enterkeyhint="done" data-parse></label><button class="btn" type="submit" aria-label="Add task">Add</button></div><div class="parse" id="qa-parse" style="margin-top:8px" aria-live="polite"></div></form>`;
   }
 
   function lookPicker(x, inherit) {
@@ -1382,16 +1372,16 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const sw = (inherit ? [`<button type="button" class="none" role="radio" aria-checked="${!cur}" aria-label="Same as its goal" data-act="pickColor" data-id="">Auto</button>`] : [])
       .concat(COLOR_KEYS.map(k => `<button type="button" role="radio" aria-checked="${cur === k}" aria-label="${k}" style="${cvars(k)}" data-act="pickColor" data-id="${k}"></button>`));
     return `<input type="hidden" name="color" value="${cur}">
-      <div><span class="hint" style="font-weight:600">Colour</span><div class="swatches" role="radiogroup" aria-label="Colour" style="margin-top:6px">${sw.join("")}</div></div>
-      <div><span class="hint" style="font-weight:600">Emoji (optional)</span><div class="emojis" role="radiogroup" aria-label="Emoji" style="margin-top:6px">${EMOJIS.map(e => `<button type="button" role="radio" aria-checked="${x.emoji === e}" data-act="pickEmoji" data-id="${e}">${e}</button>`).join("")}<input name="emoji" aria-label="Or type an emoji" maxlength="16" value="${esc(x.emoji)}" style="width:72px;min-height:40px;padding:6px 10px;font-size:20px;text-align:center"></div></div>`;
+      <div><span class="hint" style="font-weight:600">Colour</span><div class="swatches" role="radiogroup" aria-label="Colour" style="margin-top:8px">${sw.join("")}</div></div>
+      <div><span class="hint" style="font-weight:600">Emoji (optional)</span><div class="emojis" role="radiogroup" aria-label="Emoji" style="margin-top:8px">${EMOJIS.map(e => `<button type="button" role="radio" aria-checked="${x.emoji === e}" data-act="pickEmoji" data-id="${e}">${e}</button>`).join("")}<input name="emoji" aria-label="Or type an emoji" maxlength="16" value="${esc(x.emoji)}" style="width:72px;min-height:40px;padding:8px 12px;font-size:17px;text-align:center"></div></div>`;
   }
   const formBtns = (label, del) => `<div class="btns"><button class="btn" type="submit">${label}</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button>${del || ""}</div>`;
   const MAX_STEPS = 20;
   function stepRow(m, i) {
     return `<div class="msrow"><input type="hidden" name="ms-id" value="${esc(m.id || "")}">
       <input name="ms-name" maxlength="80" placeholder="${i === 0 ? "First step, e.g. finish book 1" : "Next step"}" aria-label="Step ${i + 1}" value="${esc(m.name)}" autocomplete="off">
-      <span class="pills"><label class="pill${m.due ? " on" : ""}">📅 <span>${m.due ? shortDay(m.due) : "Date"}</span><input type="date" class="msdue" name="ms-due" aria-label="Deadline for this step (optional)" value="${esc(m.due)}"></label></span>
-      <button type="button" class="mini muted" data-act="removeStep" aria-label="Remove this step">✕</button></div>`;
+      <span class="pills"><label class="pill${m.due ? " on" : ""}"><span>${m.due ? shortDay(m.due) : "Date"}</span><input type="date" class="msdue" name="ms-due" aria-label="Deadline for this step (optional)" value="${esc(m.due)}"></label></span>
+      <button type="button" class="mini muted" data-act="removeStep" aria-label="Remove this step">×</button></div>`;
   }
   function goalForm(g) {
     const e = !!g; g = g || { name: ui.draft?.name || "" };
@@ -1415,14 +1405,14 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       const reached = S.goals.filter(g => goalProgress(g) >= Number(g.target)).length;
       const overall = goals.length ? Math.round(goals.reduce((a, g) => a + Math.min(100, goalProgress(g) / g.target * 100), 0) / goals.length) : null;
       const allMs = goals.flatMap(g => g.milestones || []), msDone = allMs.filter(m => m.done).length;
-      h += `<div class="summary gsum" role="group" aria-label="Goals summary"><div><b>${S.goals.length}</b><span>Goals set</span></div><div><b>${reached}</b><span>Completed</span></div><div><b>${overall == null ? "–" : overall + "%"}</b><span>Overall</span>${overall == null ? "" : `<span class="bar" aria-hidden="true" style="display:block"><i style="width:${overall}%"></i></span>`}</div></div>
-        <p class="hint" style="margin:8px 2px 12px">${goals.length} active${arch.length ? ` · ${arch.length} archived` : ""}${allMs.length ? ` · ${msDone} of ${allMs.length} steps done` : ""}. Tap a goal to see its chart and steps.</p>`;
+      h += `<div class="keystat gsum" role="group" aria-label="Goals summary" style="margin-top:4px"><p>Overall progress</p><b class="kv">${overall == null ? "–" : overall + "%"}</b><p>${S.goals.length} Goals set · ${reached} Completed</p></div>
+        <p class="hint" style="margin:8px 4px 12px">${goals.length} active${arch.length ? ` · ${arch.length} archived` : ""}${allMs.length ? ` · ${msDone} of ${allMs.length} steps done` : ""}. Tap a goal to see its chart and steps.</p>`;
     }
-    h += goals.length ? `<div class="list">${goals.map(g => goalBlock(g, { detail: true })).join("")}</div>` : `<div class="list"><div class="empty">No goals yet. Pick something you would love to reach, like 24 books or 100 km. 🎯</div></div>`;
+    h += goals.length ? `<div class="list">${goals.map(g => goalBlock(g, { detail: true })).join("")}</div>` : `<div class="list"><div class="empty">No goals yet. Add one you want to reach, like 24 books or 100 km.</div></div>`;
     h += confirmBox();
     h += `<div class="btns add"><button type="button" class="btn" data-act="openForm" data-form="goal">New goal</button></div>`;
     if (arch.length) h += archivedSection(arch.length, () => `<div class="list">${arch.map(g => goalBlock(g, { detail: true })).join("")}</div>`);
-    h += `<p class="hint" style="margin-top:14px">Progress counts each logged entry once: manual entries, plus linked habit check-ins and finished tasks at the amount you set on them. Steps are your own checklist and don't change the number. Archived goals keep their progress and leave Today.</p>`;
+    h += `<p class="hint" style="margin-top:16px">Progress counts each logged entry once: manual entries, plus linked habit check-ins and finished tasks at the amount you set on them. Steps are your own checklist and don't change the number. Archived goals keep their progress and leave Today.</p>`;
     return h;
   }
   function archivedSection(n, body) {
@@ -1438,11 +1428,11 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       <label for="h-amt">Amount per check-in<input id="h-amt" name="amount" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.goalId || !e ? x.amount || 1 : 1)}"></label></div>
       <details class="opts"${e ? " open" : ""}><summary>${e ? "Schedule and look" : "More options: days, times per week, time of day, colour"}</summary>
       <p class="hint" style="margin:0">${e ? "" : "Leave these and it's every day, any time."}</p>
-      <div><span class="hint" style="font-weight:600">Days (none selected = every day)</span><div class="days" style="margin-top:6px">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" aria-pressed="${draftDays.includes(i)}" data-act="toggleDay" data-day="${i}" aria-label="${DAY_LETTERS[i]}">${DAY_LETTERS[i]}</button>`).join("")}</div></div>
+      <div><span class="hint" style="font-weight:600">Days (none selected = every day)</span><div class="days" style="margin-top:8px">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" aria-pressed="${draftDays.includes(i)}" data-act="toggleDay" data-day="${i}" aria-label="${DAY_LETTERS[i]}">${DAY_LETTERS[i]}</button>`).join("")}</div></div>
       <div><span class="hint" style="font-weight:600">Or a number of times, on any days</span>
-      <div class="fields" style="margin-top:6px"><label for="h-times">Times<select id="h-times" name="times"><option value="0">Use the days above</option>${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<option value="${n}" ${Number(x.times) === n ? "selected" : ""}>${n}×</option>`).join("")}</select></label>
+      <div class="fields" style="margin-top:8px"><label for="h-times">Times<select id="h-times" name="times"><option value="0">Use the days above</option>${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<option value="${n}" ${Number(x.times) === n ? "selected" : ""}>${n}×</option>`).join("")}</select></label>
       <label for="h-every">Every (days)<input id="h-every" name="every" type="number" inputmode="numeric" min="2" max="365" step="1" value="${esc(isCount(x) ? x.every : 7)}"></label></div>
-      <p class="hint" style="margin-top:6px">For example 3× every 10 days. The count starts again every 10 days, from the day you save${e && isCount(x) ? " (or keeps its current timing if you don't change the days)" : ""}.</p></div>
+      <p class="hint" style="margin-top:8px">For example 3× every 10 days. The count starts again every 10 days, from the day you save${e && isCount(x) ? " (or keeps its current timing if you don't change the days)" : ""}.</p></div>
       ${partSelect(x.part, "h-part")}
       ${lookPicker(x, true)}
       </details>
@@ -1460,11 +1450,13 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
         <button type="button" class="mini" data-act="openHabit" data-id="${x.id}" aria-label="Open ${esc(x.name)}">Open</button></div>`;
     };
     const hs = S.habits.filter(x => !x.archived), arch = S.habits.filter(x => x.archived);
-    let h = hs.length ? `<div class="list">${hs.map(row).join("")}</div>` : `<div class="list"><div class="empty">No habits yet. Start tiny: two minutes a day counts. 🌱</div></div>`;
+    const wk = hs.map(habitStats), wd = wk.reduce((a, x) => a + x.done, 0), wc = wk.reduce((a, x) => a + x.counted, 0);
+    let h = hs.length ? `<div class="keystat" style="margin-top:4px"><p>Last 7 days</p><b class="kv">${wc ? Math.round(wd / wc * 100) + "%" : "–"}</b><p>${wd} of ${wc} scheduled check-ins done</p></div>` : "";
+    h += hs.length ? `<div class="list" style="margin-top:16px">${hs.map(row).join("")}</div>` : `<div class="list"><div class="empty">No habits yet. Add one with the + button. Two minutes a day counts.</div></div>`;
     h += confirmBox();
     h += `<div class="btns add"><button type="button" class="btn" data-act="openForm" data-form="habit">New habit</button></div>`;
     if (arch.length) h += archivedSection(arch.length, () => `<div class="list">${arch.map(row).join("")}</div>`);
-    h += `<p class="hint" style="margin-top:14px">Rest days and unscheduled days never count against you. Missing a day only shows as an empty dot; your history stays. Open a habit to see its calendar and fix past days.</p>`;
+    h += `<p class="hint" style="margin-top:16px">Rest days and unscheduled days never count against you. Missing a day only shows as an empty dot; your history stays. Open a habit to see its calendar and fix past days.</p>`;
     return h;
   }
   function calendar(h) {
@@ -1489,8 +1481,8 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const rate = wk ? `${tot.done30} time${tot.done30 === 1 ? "" : "s"} in the last 30 days (target about ${Math.round(x.times * 30 / x.every)})${isCalWeek(x) ? "" : `. This period runs ${fmtDay(pp.start)} to ${fmtDay(pp.end)}`}`
       : tot.counted30 ? `${tot.done30} of ${tot.counted30} scheduled days in the last 30 (${Math.round(tot.done30 / tot.counted30 * 100)}%)` : "No scheduled days yet in the last 30";
     let h = `<div class="btns" style="margin-top:4px"><button type="button" class="mini" data-act="closeHabit" style="padding-left:0">‹ All habits</button></div>
-      <div class="card" style="${cvars(itemColor(x))};border-top:4px solid var(--c, var(--accent-bright))"><div><div class="title" style="font-weight:700;font-size:20px;font-family:var(--font-display)">${emojiOf(x)}${esc(x.name)}</div>
-      <div class="sub" style="font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px"><span>${schedText(x)}</span>${goalChip(x.goalId, amtTag(x))}${x.archived ? '<span class="chip rest">Archived</span>' : ""}</div></div>
+      <div class="card" style="${cvars(itemColor(x))}"><div><div class="title" style="font-weight:600;font-size:17px"><span class="idot" aria-hidden="true"></span>${emojiOf(x)}${esc(x.name)}</div>
+      <div class="sub" style="font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px"><span>${schedText(x)}</span>${goalChip(x.goalId, amtTag(x))}${x.archived ? '<span class="chip rest">Archived</span>' : ""}</div></div>
       <div class="summary four" style="margin:0">
         <div><b>${st.run}</b><span>${unit} in a row now</span></div>
         <div><b>${st.best}</b><span>best run (${unit})</span></div>
@@ -1500,7 +1492,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       <div class="btns"><button type="button" class="mini" data-act="editHabit" data-id="${x.id}">Edit</button><button type="button" class="mini muted" data-act="archiveHabit" data-id="${x.id}">${x.archived ? "Unarchive" : "Archive"}</button><button type="button" class="mini danger" data-act="askDeleteHabit" data-id="${x.id}">Delete</button></div></div>`;
     h += confirmBox();
     const str = habitStrength(x);
-    h += `<h2>Strength</h2><div class="card" style="${cvars(itemColor(x))}"><div class="strength">${ring(str, 100, "var(--c)").replace(`${str}/100`, `${str}%`)}<p><b>${str >= 80 ? "Rock solid 💪" : str >= 50 ? "Getting stronger" : str >= 20 ? "Taking root 🌱" : "Just starting"}</b><br><span class="hint">Grows with every check-in and dips gently after a miss. One missed day never wipes it out.</span></p></div>${heatmap(x)}</div>`;
+    h += `<h2>Strength</h2><div class="card"><div class="strength"><p><span class="hint">Strength</span><b class="kv">${str}%</b><span class="hint">${str >= 80 ? "Solid" : str >= 50 ? "Getting stronger" : str >= 20 ? "Building" : "Just starting"}</span><br><span class="hint">Grows with every check-in and dips gently after a miss. One missed day never wipes it out.</span></p></div>${heatmap(x)}</div>`;
     h += `<h2>History</h2>` + calendar(x);
     if (x.archived) h += `<p class="hint" style="margin-top:12px">Archived habits are hidden from Today. Their history and goal progress stay.</p>`;
     return h;
@@ -1514,12 +1506,12 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const pre = duePresets(), custom = due && !pre.some(([k]) => k === due);
     return `<div class="pickrow"><span class="hint" id="${id}-l">When</span><input type="hidden" name="due" value="${esc(due)}">
       <div class="pills" role="radiogroup" aria-labelledby="${id}-l">${pre.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === due}" data-act="pickDue" data-id="${k}">${n}</button>`).join("")}
-      <label class="pill${custom ? " on" : ""}">📅 <span>${custom ? fmtDay(due) : "Pick a date"}</span><input type="date" class="duepick" id="${id}" aria-label="Pick a date" value="${esc(due)}"></label></div></div>`;
+      <label class="pill${custom ? " on" : ""}"><span>${custom ? fmtDay(due) : "Pick a date"}</span><input type="date" class="duepick" id="${id}" aria-label="Pick a date" value="${esc(due)}"></label></div></div>`;
   }
   function priorityPicker(pr, id) {
     pr = Number(pr) || 2;
     return `<div class="pickrow"><span class="hint" id="${id}-l">Priority</span><input type="hidden" name="priority" value="${pr}">
-      <div class="pills" role="radiogroup" aria-labelledby="${id}-l">${[[3, "Low", "lo"], [2, "Normal", ""], [1, "❗ High", "hi"]].map(([v, n, c]) => `<button type="button" role="radio" class="${c}" aria-checked="${v === pr}" data-act="pickPr" data-id="${v}">${n}</button>`).join("")}</div></div>`;
+      <div class="pills" role="radiogroup" aria-labelledby="${id}-l">${[[3, "Low", "lo"], [2, "Normal", ""], [1, "High", "hi"]].map(([v, n, c]) => `<button type="button" role="radio" class="${c}" aria-checked="${v === pr}" data-act="pickPr" data-id="${v}">${n}</button>`).join("")}</div></div>`;
   }
   function setDue(form, v) {
     if (!form?.elements.due) return;
@@ -1548,13 +1540,15 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const TV_KEYS = ["shop", "crave", "pack"];
   function renderTasks() {
     const tv = TV_KEYS.includes(uiPrefs.tv) ? uiPrefs.tv : "todo";
-    const seg = `<div class="seg tvseg" role="group" aria-label="To do, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ["shop", "🛒 Shop"], ["crave", "😋 Cravings"], ["pack", "🧳 Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
+    const seg = `<div class="seg tvseg" role="group" aria-label="To do, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ["shop", "Shop"], ["crave", "Cravings"], ["pack", "Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
     return seg + (tv === "shop" ? renderShop() : tv === "crave" ? renderCrave() : tv === "pack" ? renderPack() : renderTodo());
   }
   function renderTodo() {
     const open = S.tasks.filter(t => !t.dropped && !t.done).sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : a.priority - b.priority);
     const done = S.tasks.filter(t => !t.dropped && t.done).slice(-10).reverse();
-    let h = open.length ? `<div class="list">${open.map(t => taskRow(t, { manage: true, overdueActions: true })).join("")}</div>` : `<div class="list"><div class="empty">All clear. Nothing on your list. ✨</div></div>`;
+    const tdy = today(), dueNow = open.filter(t => t.due && t.due <= tdy), late = dueNow.filter(t => t.due < tdy).length;
+    let h = `<div class="keystat"><p>Due today</p><b class="kv">${dueNow.length}</b><p>${open.length} open${late ? ` · ${late} carried over` : ""}</p></div>`;
+    h += open.length ? `<div class="list" style="margin-top:16px">${open.map(t => taskRow(t, { manage: true, overdueActions: true })).join("")}</div>` : `<div class="list" style="margin-top:16px"><div class="empty">No open tasks.</div></div>`;
     h += confirmBox();
     h += `<div class="btns add"><button type="button" class="btn" data-act="openForm" data-form="task">New task</button></div>`;
     if (done.length) h += `<h2>Recently done</h2><div class="list">${done.map(t => taskRow(t, { manage: true })).join("")}</div>`;
@@ -1570,13 +1564,13 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const json = JSON.stringify(S, null, 1);
     const t = today();
     let opened = 0; for (let i = 0; i < 7; i++) if (S.opens?.[addDays(t, -i)]) opened++;
-    const fbList = FB.list.length ? `<div class="list">${FB.list.map(f => `<div class="row"><div class="main"><div class="title">${esc(f.text)}</div><div class="sub"><span class="chip ${f.kind === "bug" ? "warn" : ""}">${f.kind === "bug" ? "Bug" : "Idea"}</span><span>${esc(f.day || "")}</span>${f.status ? `<span class="chip">${esc(f.status)}</span>` : "<span>Waiting for Claude</span>"}</div></div></div>`).join("")}</div>` : `<div class="list"><div class="empty">Your reports live on GitHub: <a href="${ISSUES}" style="color:var(--accent)">see all reports</a>. Claude marks each one when it's fixed.</div></div>`;
+    const fbList = FB.list.length ? `<div class="list">${FB.list.map(f => `<div class="row"><div class="main"><div class="title">${esc(f.text)}</div><div class="sub"><span class="chip ${f.kind === "bug" ? "warn" : ""}">${f.kind === "bug" ? "Bug" : "Idea"}</span><span>${esc(f.day || "")}</span>${f.status ? `<span class="chip">${esc(f.status)}</span>` : "<span>Waiting for Claude</span>"}</div></div></div>`).join("")}</div>` : `<div class="list"><div class="empty">Your reports live on GitHub: <a href="${ISSUES}" style="color: var(--accent-text)">see all reports</a>. Claude marks each one when it's fixed.</div></div>`;
     return `${checkCard()}<h2>How often you open Ascend</h2><div class="card"><p class="hint" style="color:var(--ink)">You opened Ascend on <b>${opened} of the last 7 days</b>${S.trialStart ? ` (counting since ${fmtDay(S.trialStart)})` : ""}.</p><p class="hint">This counts days you opened the app, to check whether it fits your routine. It stays in your data and isn't sent anywhere else.</p></div>
     <h2>Your reports <small>${FB.list.length}</small></h2>${fbList}
     <div class="btns add"><button type="button" class="btn ghost" data-act="openReport">Report a bug or idea</button></div>
     <h2>Your data</h2><div class="card">
       <p class="hint">Status: <b>${saveErr ? "Last change NOT saved" : esc(syncEl.textContent)}</b>. ${ghOn() ? `Your data is on this phone and synced to <b>${esc(gh.repo)}</b> on GitHub, so Ascend works with no signal too.` : "Your data is stored only on this phone, in this Home Screen app, so Ascend works with no signal too."} Export now and then and keep the copy in Notes, so you can restore it if anything goes wrong.</p>
-      <div class="btns"><button type="button" class="btn ghost" data-act="showExport">${ui.exportShown ? "Hide export" : "Export data"}</button></div>
+      <div class="btns"><button type="button" class="btn primary" data-act="showExport">${ui.exportShown ? "Hide export" : "Export data"}</button></div>
       ${ui.exportShown ? `<textarea id="exp" readonly aria-label="Exported data">${esc(json)}</textarea><div class="btns"><button type="button" class="btn" data-act="copyExport">Copy</button><button type="button" class="btn ghost" data-act="saveExport">Save as file</button></div>` : ""}
       ${ui.msg ? `<p class="hint">${esc(ui.msg)}</p>` : ""}
     </div>
@@ -1591,19 +1585,19 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     <h2>Start over</h2><div class="card"><p class="hint">Deletes all goals, habits, tasks and history. Export first if you want a copy.</p><div class="btns"><button type="button" class="btn ghost" data-act="askReset" style="color:var(--warn)">Delete everything</button></div></div>
     <h2>App version</h2><div class="card"><p style="margin:0"><b>${VERSION.replace(/-web$/, "")}</b></p><p class="hint" style="margin:4px 0 0">Ascend checks for a new version each time you open it. You can also check now.</p>
       <div class="btns"><button type="button" class="btn ghost" data-act="checkNow" ${ui.updating ? "disabled" : ""}>${ui.updating ? "Checking…" : "Check for updates"}</button></div>${ui.updMsg ? `<p class="hint" role="status" style="margin:8px 0 0">${esc(ui.updMsg)}</p>` : ""}</div>
-    <h2>About</h2><div class="card"><p class="hint">Ascend web ${VERSION}. Free and private: your data stays on this phone${ghOn() ? " and in your own GitHub repo" : ""}, and nothing is sent to anyone else. The app loads its font from Google Fonts, which sees your IP address. The native iPhone app comes later.</p></div>
+    <h2>About</h2><div class="card"><p class="hint">Ascend web ${VERSION}. Free and private: your data stays on this phone${ghOn() ? " and in your own GitHub repo" : ""}, and nothing is sent to anyone else. The app uses your phone's own font and loads nothing from other sites. The native iPhone app comes later.</p></div>
     <h2>Add to Home Screen</h2><div class="card"><p class="hint">In Safari, tap Share, then "Add to Home Screen". From then on open Ascend from that icon: the icon and Safari keep separate data.</p></div>`;
   }
 
   function renderReport() {
     const box = document.getElementById("report");
-    if (!FB.open) { box.innerHTML = FB.sent ? `<p class="hint" style="margin:0 0 10px">${esc(FB.sent)}</p>` : ""; return; }
-    box.innerHTML = `<form class="card" data-form="report" style="margin-bottom:14px">
+    if (!FB.open) { box.innerHTML = FB.sent ? `<p class="hint" style="margin:0 0 12px">${esc(FB.sent)}</p>` : ""; return; }
+    box.innerHTML = `<form class="card" data-form="report" style="margin-bottom:16px">
       <div class="btns" role="radiogroup" aria-label="Report type">
         <button type="button" class="mini ${FB.kind === "bug" ? "" : "muted"}" role="radio" aria-checked="${FB.kind === "bug"}" data-act="fbKind" data-id="bug">Something's broken</button>
         <button type="button" class="mini ${FB.kind === "idea" ? "" : "muted"}" role="radio" aria-checked="${FB.kind === "idea"}" data-act="fbKind" data-id="idea">Idea or change</button>
       </div>
-      <label for="fb-text">${FB.kind === "bug" ? "What happened, and what did you expect?" : "What would you like changed or added?"}<textarea id="fb-text" name="text" required maxlength="2000" style="font-family:var(--font-body);font-size:16px">${esc(FB.text)}</textarea></label>
+      <label for="fb-text">${FB.kind === "bug" ? "What happened, and what did you expect?" : "What would you like changed or added?"}<textarea id="fb-text" name="text" required maxlength="2000" style="font-family:var(--font-body);font-size:17px">${esc(FB.text)}</textarea></label>
       <p class="hint">Opens a pre-filled GitHub issue with the screen you're on, the date and the app version. Your goals and habits are not included. Tap Submit there to send it.</p>
       ${FB.err ? `<p class="err">${esc(FB.err)}</p>` : ""}
       <div class="btns"><button class="btn" type="submit">Send report</button><button class="btn ghost" type="button" data-act="closeReport">Cancel</button></div></form>`;
@@ -1682,7 +1676,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
 
   // ---------- Shopping ----------
   // Prices are whole cents (SGD). Stock maths uses DayKeys and daysBetween, never seconds / 86400.
-  const SHOP_CATS = { fruitveg: ["🥬", "Fruit & veg"], dairy: ["🥛", "Dairy & eggs"], meat: ["🍗", "Meat & fish"], bakery: ["🍞", "Bread"], pantry: ["🍚", "Pantry"], drinks: ["🧃", "Drinks"], snacks: ["🍫", "Snacks"], care: ["🧴", "Toiletries"], home: ["🧽", "Household"], other: ["🛍️", "Other"] };
+  const SHOP_CATS = { fruitveg: ["", "Fruit & veg"], dairy: ["", "Dairy & eggs"], meat: ["", "Meat & fish"], bakery: ["", "Bread"], pantry: ["", "Pantry"], drinks: ["", "Drinks"], snacks: ["", "Snacks"], care: ["", "Toiletries"], home: ["", "Household"], other: ["", "Other"] };
   const CAT_WORDS = { dairy: /milk|yog|cheese|butter|egg|cream/, fruitveg: /banana|apple|orange|grape|pear|berr|spinach|lettuce|kale|tomato|potato|onion|carrot|broccoli|cabbage|veg|fruit|avocado|cucumber|garlic|mango|kiwi/, meat: /chicken|beef|pork|fish|salmon|tuna|prawn|mince|meat|sausage|ham|bacon/, bakery: /bread|bun|bagel|wrap|croissant|loaf/, pantry: /rice|pasta|noodle|oil|sauce|coffee|tea|cereal|oat|flour|sugar|salt|beans|soup|honey|jam|peanut/, drinks: /water|juice|soda|100plus|coke|milo|drink|kombucha|beer/, snacks: /chip|choc|biscuit|snack|cookie|nut|bar\b|candy|sweet/, home: /detergent|tissue|toilet|sponge|bin bag|trash|dish|bleach|softener|foil|cling/, care: /tooth|shampoo|soap|razor|deodor|lotion|floss|sunscreen|conditioner|body wash|mouthwash/ };
   const guessCat = n => { const l = n.toLowerCase(); for (const [k, re] of Object.entries(CAT_WORDS)) if (re.test(l)) return k; return "other"; };
   const money = c => "$" + (Math.round(c) / 100).toFixed(2);
@@ -1748,7 +1742,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const monthName = k => parse(k).toLocaleDateString(undefined, { month: "long" });
 
   // ---------- Cravings: log day by day, weeks run Sat to Fri, summary on Friday ----------
-  const CRAVE_CATS = { sweet: ["🍫", "Sweet"], savoury: ["🍟", "Savoury"], drink: ["🧋", "Drink"], meal: ["🍜", "A meal"], other: ["✨", "Other"] };
+  const CRAVE_CATS = { sweet: ["", "Sweet"], savoury: ["", "Savoury"], drink: ["", "Drink"], meal: ["", "A meal"], other: ["", "Other"] };
   const CRAVE_WORDS = { drink: /tea|coffee|kopi|teh|milo|boba|bubble|coke|soda|juice|beer|latte|100plus/i, sweet: /choc|cake|ice ?cream|cookie|sweet|candy|donut|dessert|kueh|waffle|mochi|bingsu|tart|gummy/i, savoury: /chip|fries|crisps|nugget|popcorn|keropok|wings/i, meal: /mala|sushi|ramen|prata|nasi|burger|pizza|laksa|rice|noodle|mee|kfc|mcd|bbq|hotpot|steak|dim sum|korean/i };
   const guessCrave = n => Object.keys(CRAVE_WORDS).find(k => CRAVE_WORDS[k].test(n)) || "other";
   const cr = () => (S.cravings ||= { list: [] });
@@ -1781,39 +1775,38 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     h += `<div class="sumbig"><b>${n}</b><span>craving${n === 1 ? "" : "s"}${st.P.length ? ` · <span class="${diff > 0 ? "up" : "dn"}">${diff === 0 ? "same as" : `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} than`} last week</span>` : ""}</span></div>`;
     const open = n - st.had - st.skip;
     h += `<div class="split" aria-hidden="true"><i class="a" style="width:${st.skip / n * 100}%"></i><i class="b" style="width:${st.had / n * 100}%"></i></div>
-      <div class="legend"><span><i style="background:var(--accent-bright)"></i>Let go ${st.skip}</span><span><i style="background:var(--warn)"></i>Had it ${st.had}</span>${open ? `<span><i style="background:var(--line)"></i>Not decided ${open}</span>` : ""}</div>`;
+      <div class="legend"><span><i style="background:var(--ink)"></i>Let go ${st.skip}</span><span><i style="background:var(--warn)"></i>Had it ${st.had}</span>${open ? `<span><i style="background:var(--line)"></i>Not decided ${open}</span>` : ""}</div>`;
     h += `<div class="sumsec"><p class="lab">Top cravings</p>${st.tops.slice(0, 4).map(o => `<div class="toprow"><span>${CRAVE_CATS[o.cat][0]}</span><span>${esc(o.name)} <small>${o.had ? `· had it${o.had === o.n ? (o.n === 1 ? "" : " every time") : ` ${o.had} of ${o.n}`}` : o.skip === o.n ? "· let it go" : o.skip ? `· let it go ${o.skip} of ${o.n}` : ""}</small></span><b>×${o.n}</b></div>`).join("")}</div>`;
     const pk = Math.max(...Object.values(st.slots)), pkKey = Object.keys(st.slots).find(k => st.slots[k] === pk);
     h += `<div class="sumsec"><p class="lab">When they hit</p><div class="slots">${SLOTS.map(([k, name]) => `<span>${name}</span><div class="bar ${k === pkKey ? "pk" : ""}"><i style="width:${pk ? st.slots[k] / pk * 100 : 0}%"></i></div><b>${st.slots[k]}</b>`).join("")}</div>`;
     const dm = Math.max(1, ...st.days);
-    h += `<div class="dcols" style="margin-top:14px" aria-label="Cravings per day">${st.days.map((v, i) => `<div><i style="height:${v / dm * 46}px"></i>${DAY_LETTERS[weekday(addDays(ws, i))]}</div>`).join("")}</div>`;
+    h += `<div class="dcols" style="margin-top:16px" aria-label="Cravings per day">${st.days.map((v, i) => `<div><i style="height:${v / dm * 46}px"></i>${DAY_LETTERS[weekday(addDays(ws, i))]}</div>`).join("")}</div>`;
     const cat = Object.entries(st.cats).sort((a, b) => b[1] - a[1])[0];
     const pName = SLOTS.find(x => x[0] === pkKey)[1].toLowerCase();
-    h += `<p class="insight">💡 ${pk / n >= 0.4 ? `Most of your cravings came ${pkKey === "late" ? "late at night" : `in the ${pName}`} (${pk} of ${n}).` : "Your cravings were spread across the day."} ${cat[1] / n >= 0.4 ? `Mostly ${CRAVE_CATS[cat[0]][1].toLowerCase().replace(/^a /, "")}${cat[0] === "drink" ? "s" : ""} (${cat[1]}).` : ""}${pkKey === "late" && pk / n >= 0.4 ? " An earlier dinner or a snack you've planned might help." : ""}</p></div>`;
+    h += `<p class="insight">${pk / n >= 0.4 ? `Most of your cravings came ${pkKey === "late" ? "late at night" : `in the ${pName}`} (${pk} of ${n}).` : "Your cravings were spread across the day."} ${cat[1] / n >= 0.4 ? `Mostly ${CRAVE_CATS[cat[0]][1].toLowerCase().replace(/^a /, "")}${cat[0] === "drink" ? "s" : ""} (${cat[1]}).` : ""}${pkKey === "late" && pk / n >= 0.4 ? " An earlier dinner or a snack you've planned might help." : ""}</p></div>`;
     // Still wanted: things you haven't had or let go of. Shop-able ones can go on the list; a meal can become a plan.
     const still = st.tops.filter(o => !o.had && o.last.got !== "skip");
-    if (still.length && !done) h += `<h2 class="ghead">Still wanting it?<span class="cnt">${still.length}</span></h2><div class="list" style="padding:4px 14px">${still.slice(0, 4).map(o => {
+    if (still.length && !done) h += `<h2 class="ghead">Still wanting it?<span class="cnt">${still.length}</span></h2><div class="list" style="padding:4px 16px">${still.slice(0, 4).map(o => {
       const shopable = ["sweet", "savoury", "drink"].includes(o.cat), onList = S.shop?.items.some(i => i.name.toLowerCase() === o.name.toLowerCase() && i.want > 0);
-      return `<div class="still"><span>${CRAVE_CATS[o.cat][0]}</span><span class="nm">${esc(o.name)}</span>${shopable ? (onList ? `<span class="chip">On shop list</span>` : `<button type="button" class="mini" data-act="craveShop" data-id="${o.last.id}">🛒 Add to Sat's shop</button>`) : `<button type="button" class="mini" data-act="cravePlan" data-id="${o.last.id}">📅 Plan it for Sat</button>`}</div>`; }).join("")}</div>`;
+      return `<div class="still"><span>${CRAVE_CATS[o.cat][0]}</span><span class="nm">${esc(o.name)}</span>${shopable ? (onList ? `<span class="chip">On shop list</span>` : `<button type="button" class="mini" data-act="craveShop" data-id="${o.last.id}">Add to Sat's shop</button>`) : `<button type="button" class="mini" data-act="cravePlan" data-id="${o.last.id}">Plan it for Sat</button>`}</div>`; }).join("")}</div>`;
     return h;
   }
   function craveRow(c) {
-    const [em] = CRAVE_CATS[c.cat] || CRAVE_CATS.other;
-    return `<div class="row slim crow"><span class="em" aria-hidden="true">${em}</span><button type="button" class="rowmain" data-act="openForm" data-form="crave:${c.id}" aria-label="Change ${esc(c.name)}"><span class="main"><span class="title" style="display:block">${esc(c.name)}</span><span class="sub"><span>${c.wk ? "This week" : fmtAt(c.at)}${c.level ? ` · <span class="lv">${"●".repeat(c.level)}${"○".repeat(3 - c.level)}</span>` : ""}</span>${c.got === "had" ? `<span class="chip had">had it</span>` : c.got === "skip" ? `<span class="chip">let it go</span>` : ""}${c.note ? `<span>${esc(c.note)}</span>` : ""}</span></span></button>
+    return `<div class="row slim crow"><button type="button" class="rowmain" data-act="openForm" data-form="crave:${c.id}" aria-label="Change ${esc(c.name)}"><span class="main"><span class="title" style="display:block">${esc(c.name)}</span><span class="sub"><span>${c.wk ? "This week" : fmtAt(c.at)}${c.level ? ` · <span class="lv">${"●".repeat(c.level)}${"○".repeat(3 - c.level)}</span>` : ""}</span>${c.got === "had" ? `<span class="chip had">had it</span>` : c.got === "skip" ? `<span class="chip">let it go</span>` : ""}${c.note ? `<span>${esc(c.note)}</span>` : ""}</span></span></button>
       ${c.got ? "" : `<span class="got"><button type="button" class="mini" data-act="craveGot" data-id="${c.id}" data-v="skip">Let go</button><button type="button" class="mini muted" data-act="craveGot" data-id="${c.id}" data-v="had">Had it</button></span>`}</div>`;
   }
   function renderCrave() {
     const t = today(), cur = cWeek(t), ws = ui.cw && ui.cw <= cur ? ui.cw : cur, isCur = ws === cur;
     const L = cWeekList(ws), first = (S.cravings?.list || []).reduce((a, c) => c.day < a ? c.day : a, cur);
-    let h = `<div class="cweek"><button type="button" class="mini" data-act="craveWeek" data-id="${addDays(ws, -7)}" aria-label="Previous week" ${ws <= cWeek(first) ? "disabled" : ""}>‹</button><p><span class="eyebrow">${isCur ? "This week" : ws === addDays(cur, -7) ? "Last week" : "Week"}</span><span class="big">${shortRange(ws)}</span><span class="hint">${L.length} craving${L.length === 1 ? "" : "s"}</span></p><button type="button" class="mini" data-act="craveWeek" data-id="${addDays(ws, 7)}" aria-label="Next week" ${isCur ? "disabled" : ""}>›</button></div>`;
+    let h = `<div class="cweek"><button type="button" class="mini" data-act="craveWeek" data-id="${addDays(ws, -7)}" aria-label="Previous week" ${ws <= cWeek(first) ? "disabled" : ""}>‹</button><p><span class="eyebrow">${isCur ? "This week" : ws === addDays(cur, -7) ? "Last week" : "Week"}, ${shortRange(ws)}</span><span class="big">${L.length}</span><span class="hint">craving${L.length === 1 ? "" : "s"}</span></p><button type="button" class="mini" data-act="craveWeek" data-id="${addDays(ws, 7)}" aria-label="Next week" ${isCur ? "disabled" : ""}>›</button></div>`;
     if (isCur) {
-      h += `<form class="cadd" data-form="cravequick"><label for="cq" style="flex:1"><span class="sr" hidden>What are you craving?</span><input id="cq" name="q" placeholder="Craving something? e.g. bubble tea" maxlength="80" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Log</button></form>`;
+      h += `<form class="cadd" data-form="cravequick"><label for="cq" style="flex:1"><span class="sr" hidden>What are you craving?</span><input id="cq" name="q" placeholder="Craving something? e.g. bubble tea" maxlength="80" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Log craving</button></form>`;
       const recent = []; for (const c of (S.cravings?.list || []).slice().reverse()) if (!recent.some(r => r.name.toLowerCase() === c.name.toLowerCase())) recent.push(c);
-      if (recent.length) h += `<div class="cchips" aria-label="Log again">${recent.slice(0, 8).map(c => `<button type="button" data-act="craveAgain" data-id="${c.id}">${CRAVE_CATS[c.cat][0]} ${esc(c.name)}</button>`).join("")}</div>`;
+      if (recent.length) h += `<div class="cchips" aria-label="Log again">${recent.slice(0, 8).map(c => `<button type="button" data-act="craveAgain" data-id="${c.id}">${esc(c.name)}</button>`).join("")}</div>`;
     }
     const sw = sumWeek(t);
     if (!isCur || sw === ws) h += craveSummary(ws, t);
-    else if (L.length) h += `<p class="hint" style="margin-top:10px">Your summary for this week arrives on Friday.</p>`;
+    else if (L.length) h += `<p class="hint" style="margin-top:12px">Your summary for this week arrives on Friday.</p>`;
     const wk = L.filter(c => c.wk);
     if (wk.length) h += `<h2 class="ghead">Wanting this week<span class="cnt">${wk.length}</span></h2><div class="list">${wk.map(craveRow).join("")}</div>`;
     for (let i = 6; i >= 0; i--) {
@@ -1827,14 +1820,14 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   function cravePeek(t) {
     const ws = sumWeek(t); if (!ws || !S.cravings) return "";
     const st = craveStats(ws), n = st.L.length; if (!n) return "";
-    return `<div class="peek"><span class="em" aria-hidden="true">😋</span><span><b>${weekday(t) === 5 ? "Your craving week" : "Last week's cravings"}:</b> ${n}, and you let ${st.skip} go<br><span style="color:var(--muted)">Top: ${esc(st.tops[0].name)} ×${st.tops[0].n}</span></span><button type="button" class="mini" data-act="goCrave">See summary</button></div>`;
+    return `<div class="peek"><span><b>${weekday(t) === 5 ? "Your craving week" : "Last week's cravings"}:</b> ${n}, and you let ${st.skip} go<br><span style="color:var(--muted)">Top: ${esc(st.tops[0].name)} ×${st.tops[0].n}</span></span><button type="button" class="mini" data-act="goCrave">See summary</button></div>`;
   }
   function craveForm(c) {
     const e = !!c; c = c || { name: ui.draft?.name || "", cat: guessCrave(ui.draft?.name || ""), level: 2 };
     const pill = (name, cur, opts) => `<input type="hidden" name="${name}" value="${cur ?? ""}"><div class="pills" role="radiogroup">${opts.map(([k, n]) => `<button type="button" role="radio" aria-checked="${String(k) === String(cur ?? "")}" data-act="pickIn" data-name="${name}" data-id="${k}">${n}</button>`).join("")}</div>`;
     return `<h2>${e ? "Edit craving" : "Log a craving"}</h2><form class="card" data-form="crave" ${e ? `data-id="${c.id}"` : "data-autofocus"}>
       <label for="cr-n">What are you craving?<input id="cr-n" name="name" value="${esc(c.name)}" maxlength="80" autocomplete="off" required placeholder="Mala, bubble tea, chocolate…"></label>
-      <div class="pickrow"><span class="hint">Kind</span>${pill("cat", c.cat, Object.entries(CRAVE_CATS).map(([k, [em, n]]) => [k, `${em} ${n}`]))}</div>
+      <div class="pickrow"><span class="hint">Kind</span>${pill("cat", c.cat, Object.entries(CRAVE_CATS).map(([k, [em, n]]) => [k, n]))}</div>
       <div class="pickrow"><span class="hint">How strong</span>${pill("level", c.level, [[1, "A little"], [2, "Quite a bit"], [3, "Really"]])}</div>
       <div class="pickrow"><span class="hint">When</span>${pill("wk", c.wk ? 1 : 0, [[0, e && !c.wk ? `${c.day === today() ? "Today" : fmtDay(c.day)}, ${fmtAt(c.at)}` : "Right now"], [1, "Sometime this week"]])}</div>
       <div class="pickrow"><span class="hint">Did you have it?</span>${pill("got", c.got || "", [["", "Not yet"], ["skip", "Let it go"], ["had", "Had it"]])}</div>
@@ -1852,7 +1845,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const L = shopList(t); if (!L.length) return "";
     const trip = nextShopDay(t), est = L.reduce((a, l) => a + lineCents(l), 0);
     const soon = L.filter(l => l.p && l.p.runOut <= trip).length;
-    return `<div class="peek"><span class="em" aria-hidden="true">🛒</span><span><b>${trip === t ? "Shop today" : `Shop ${wdName(trip)}`}:</b> ${L.length} item${L.length === 1 ? "" : "s"}${est ? `, about ${about(est)}` : ""}${soon ? `<br><span class="w">${soon} will run out by then</span>` : ""}</span><button type="button" class="mini" data-act="goShop">See list</button></div>`;
+    return `<div class="peek"><span><b>${trip === t ? "Shop today" : `Shop ${wdName(trip)}`}:</b> ${L.length} item${L.length === 1 ? "" : "s"}${est ? `, about ${about(est)}` : ""}${soon ? `<br><span class="w">${soon} will run out by then</span>` : ""}</span><button type="button" class="mini" data-act="goShop">See list</button></div>`;
   }
 
   function renderShop() {
@@ -1883,14 +1876,14 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     for (const ck of Object.keys(SHOP_CATS)) {
       const grp = L.filter(l => (l.it.cat || "other") === ck); if (!grp.length) continue;
       const [em, name] = SHOP_CATS[ck];
-      h += `<h2 class="ghead"><span class="em">${em}</span>${name}</h2><div class="list">${grp.map(l => shopRow(l, cart)).join("")}</div>`;
+      h += `<h2 class="ghead">${name}</h2><div class="list">${grp.map(l => shopRow(l, cart)).join("")}</div>`;
     }
     h += `<form class="shopadd" data-form="shopquick"><label for="sq" style="flex:1"><span class="sr" hidden>Add a shopping item</span><input id="sq" name="q" placeholder="${Object.keys(cart).length ? "Grabbed something else?" : "Add: toothpaste $4.50 x2"}" maxlength="100" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Add</button></form>`;
     if (L.some(l => l.auto)) h += `<p class="hint" style="margin-top:8px">Suggested items come from your stock and how fast you use things. Tap one to change the amount or skip it this week.</p>`;
     const n = L.filter(l => cart[l.it.id]);
     // Spending used to be its own tab. It now sits behind this link, with the budget and shop day.
     h += `<button type="button" class="fold" data-act="shopView" data-id="spend">Spending, budget and shop day ›</button>`;
-    if (n.length) h += `<div class="cartbar"><div class="in"><span>In cart: ${n.length} of ${L.length}<br><b>${money(n.reduce((a, l) => a + lineCents(l), 0))}</b></span><button type="button" class="btn" data-act="openForm" data-form="trip">Finish shop</button></div></div>`;
+    if (n.length) h += `<div class="cartbar"><div class="in"><span>In cart: ${n.length} of ${L.length}<br><b>${money(n.reduce((a, l) => a + lineCents(l), 0))}</b></span><button type="button" class="btn primary" data-act="openForm" data-form="trip">Finish shop</button></div></div>`;
     return h;
   }
   // − n + on a stock row. "Used one" and "got more" without opening anything.
@@ -1902,31 +1895,33 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const fresh = its.filter(isTracked).map(it => ({ it, p: stockPlan(it, t) })).sort((a, b) => a.p.runOut < b.p.runOut ? -1 : a.p.runOut > b.p.runOut ? 1 : 0);
     const home = its.filter(i => isCounted(i) && (i.stock > 0 || i.staple)).sort((a, b) => (a.stock > 0) - (b.stock > 0) || a.name.localeCompare(b.name));
     const cup = its.filter(i => !isTracked(i) && !isCounted(i) && i.staple), rest = its.filter(i => !isTracked(i) && !i.staple && !(i.stock > 0));
-    let h = `<form class="shopadd" data-form="stockquick" style="margin-top:12px"><label for="stq" style="flex:1"><span class="sr" hidden>Add to what you have</span><input id="stq" name="q" placeholder="Add what you have: eggs x10" maxlength="100" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Add</button></form>`;
+    const toBuy = shopList(t), nextTrip = nextShopDay(t);
+    let h = `<div class="keystat"><p>To buy next shop</p><b class="kv">${toBuy.length}</b><p>Next shop ${nextTrip === t ? "today" : fmtDay(nextTrip)}</p></div>`;
+    h += `<form class="shopadd" data-form="stockquick" style="margin-top:12px"><label for="stq" style="flex:1"><span class="sr" hidden>Add to what you have</span><input id="stq" name="q" placeholder="Add what you have: eggs x10" maxlength="100" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Add</button></form>`;
     h += `<p class="hint" style="margin-top:8px">Everything you buy lands here. Tap − when you use one and + when you get more. When something hits 0 it goes on your list.</p>`;
     const th = trackHint();
-    if (th) h += `<div class="peek" style="margin-top:12px"><span class="em" aria-hidden="true">💡</span><span><b>You buy ${esc(th.it.name)} often</b> (${th.n} shops in ${th.weeks} weeks, about ${qtyTxt(th.rate)} a week). Track it and Ascend will put it on the list before you run out.<span class="btns" style="margin-top:8px"><button type="button" class="mini" data-act="shopTrack" data-id="${th.it.id}" data-v="${th.rate}">Track it</button><button type="button" class="mini muted" data-act="shopNoTrack" data-id="${th.it.id}">No thanks</button></span></span></div>`;
+    if (th) h += `<div class="peek" style="margin-top:12px"><span><b>You buy ${esc(th.it.name)} often</b> (${th.n} shops in ${th.weeks} weeks, about ${qtyTxt(th.rate)} a week). Track it and Ascend will put it on the list before you run out.<span class="btns" style="margin-top:8px"><button type="button" class="mini" data-act="shopTrack" data-id="${th.it.id}" data-v="${th.rate}">Track it</button><button type="button" class="mini muted" data-act="shopNoTrack" data-id="${th.it.id}">No thanks</button></span></span></div>`;
     h += `<h2 class="ghead">Fresh and tracked<span class="cnt">${fresh.length}</span></h2>`;
     h += fresh.length ? `<div class="list">${fresh.map(({ it, p }) => {
       const daysLeft = p.perDay ? Math.floor(p.now / p.perDay + 1e-9) : 0, lo = p.runOut <= p.trip;
       const off = p.useBy && p.useBy <= addDays(t, 2);
       const st = it.want > 0 ? `On list ×${qtyTxt(it.want)}` : it.skip === p.trip ? "Skipped" : p.buy ? `Buy ${qtyTxt(p.buy)}` : "Enough";
-      return `<div class="row slim" style="padding-left:14px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span>
+      return `<div class="row slim" style="padding-left:16px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span>
         <span class="sub"><span>${p.now < 0.25 ? "None left" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`}</span><span class="${p.buy && !(it.want > 0) && it.skip !== p.trip ? "warnt" : ""}">${st}</span>${off ? `<span class="warnt">${p.useBy <= t ? "use today" : `use by ${wdName(p.useBy)}`}</span>` : ""}</span>
         <span class="days" style="display:block"><span class="bar ${lo ? "lo" : ""}" style="display:block"><i style="width:${Math.min(100, daysLeft / 7 * 100)}%"></i></span></span></span></button>${qStep(it, half(p.now))}</div>`;
     }).join("")}</div>` : `<div class="list"><div class="empty">Nothing tracked yet. Track fresh food you buy every week, like milk, bread or fruit, and Ascend will tell you when to buy more.</div></div>`;
     if (home.length) {
-      h += `<h2 class="ghead">At home<span class="cnt">${home.length}</span></h2><div class="list">${home.map(it => `<div class="row slim" style="padding-left:14px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span><span class="sub"><span>${SHOP_CATS[it.cat]?.[1] || "Other"}${it.staple ? " · staple" : ""}</span>${it.stock > 0 ? (it.boughtOn ? `<span>bought ${fmtDay(it.boughtOn)}</span>` : "") : `<span class="warnt">${it.want > 0 || it.low ? "On the list" : "None left"}</span>`}</span></span></button>${qStep(it, Number(it.stock) || 0)}</div>`).join("")}</div>`;
+      h += `<h2 class="ghead">At home<span class="cnt">${home.length}</span></h2><div class="list">${home.map(it => `<div class="row slim" style="padding-left:16px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span><span class="sub"><span>${SHOP_CATS[it.cat]?.[1] || "Other"}${it.staple ? " · staple" : ""}</span>${it.stock > 0 ? (it.boughtOn ? `<span>bought ${fmtDay(it.boughtOn)}</span>` : "") : `<span class="warnt">${it.want > 0 || it.low ? "On the list" : "None left"}</span>`}</span></span></button>${qStep(it, Number(it.stock) || 0)}</div>`).join("")}</div>`;
     }
     h += `<div class="btns add">${fresh.length || home.length ? `<button type="button" class="btn ghost" data-act="openForm" data-form="count">Count what's left</button>` : ""}<button type="button" class="btn ghost" data-act="openForm" data-form="item" data-kind="track">Track an item</button></div>`;
     if (cup.length) {
-      h += `<h2 class="ghead">Cupboard staples<span class="cnt">${cup.length}</span></h2><div class="list">${cup.map(it => `<div class="row slim" style="padding-left:14px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span><span class="sub"><span>${SHOP_CATS[it.cat][1]}${it.price ? ` · last ${money(it.price)}` : ""}</span></span></span></button>
+      h += `<h2 class="ghead">Cupboard staples<span class="cnt">${cup.length}</span></h2><div class="list">${cup.map(it => `<div class="row slim" style="padding-left:16px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span><span class="sub"><span>${SHOP_CATS[it.cat][1]}${it.price ? ` · last ${money(it.price)}` : ""}</span></span></span></button>
         <div class="seg" role="group" aria-label="${esc(it.name)}" style="margin:0;flex:none"><button type="button" data-act="shopLow" data-id="${it.id}" data-v="0" aria-pressed="${!it.low}">OK</button><button type="button" data-act="shopLow" data-id="${it.id}" data-v="1" aria-pressed="${!!it.low}">Low</button></div></div>`).join("")}</div>`;
       h += `<p class="hint" style="margin-top:8px">These aren't counted yet. Mark one Low and it goes on the next list. Once you buy one, it moves to At home with a count.</p>`;
     }
     if (rest.length) {
       h += `<button type="button" class="fold" data-act="toggleShopRest" aria-expanded="${!!ui.shopRest}">Used up or bought before (${rest.length}) ${ui.shopRest ? "⌃" : "›"}</button>`;
-      if (ui.shopRest) h += `<div class="list">${rest.map(it => `<div class="row slim" style="padding-left:14px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span><span class="sub"><span>${SHOP_CATS[it.cat][1]}${it.price ? ` · last ${money(it.price)}` : ""}</span></span></span></button>${it.want > 0 ? `<span class="stat">On list</span>` : `<button type="button" class="mini" data-act="shopAgain" data-id="${it.id}">Add to list</button>`}</div>`).join("")}</div>`;
+      if (ui.shopRest) h += `<div class="list">${rest.map(it => `<div class="row slim" style="padding-left:16px"><button type="button" class="rowmain" data-act="openForm" data-form="item:${it.id}"><span class="main"><span class="title" style="display:block">${esc(it.name)}</span><span class="sub"><span>${SHOP_CATS[it.cat][1]}${it.price ? ` · last ${money(it.price)}` : ""}</span></span></span></button>${it.want > 0 ? `<span class="stat">On list</span>` : `<button type="button" class="mini" data-act="shopAgain" data-id="${it.id}">Add to list</button>`}</div>`).join("")}</div>`;
     }
     return h;
   }
@@ -1940,15 +1935,15 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const cats = Object.entries(byCat).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]), top = cats[0]?.[1] || 1;
     let w4 = 0, weeks = 0; for (let i = 1; i <= 4; i++) { const x = spentBetween(addDays(ws, -7 * i), addDays(ws, -7 * i + 6)); w4 += x; if (x) weeks = i; }
     const left = daysBetween(t, me);
-    let h = `<div class="grid2" style="margin-top:14px">
+    let h = `<div class="grid2" style="margin-top:16px">
       <div class="card"><span class="hint">This week</span><p class="spendbig">${money(wk)}</p>${b.week ? `<div class="bar" style="${wk > b.week ? "--c:var(--warn)" : ""}"><i style="width:${Math.min(100, wk / b.week * 100)}%"></i></div><span class="hint">of ${about(b.week)}</span>` : ""}${weeks ? `<span class="hint">avg ${about(w4 / 4)} a week</span>` : ""}</div>
       <div class="card"><span class="hint">${mname}</span><p class="spendbig">${money(mo)}</p>${b.month ? `<div class="bar" style="${mo > b.month ? "--c:var(--warn)" : ""}"><i style="width:${Math.min(100, mo / b.month * 100)}%"></i></div><span class="hint">of ${about(b.month)}</span>` : ""}<span class="hint">${left} day${left === 1 ? "" : "s"} left</span></div></div>`;
     h += `<div class="seg" role="group" aria-label="Spending period"><button type="button" data-act="spendPer" data-id="week" aria-pressed="${per === "week"}">This week</button><button type="button" data-act="spendPer" data-id="month" aria-pressed="${per === "month"}">${mname}</button></div>`;
-    h += `<h2>By category <small>${money(per === "week" ? wk : mo)}</small></h2><div class="card" style="gap:0;padding:6px 14px">${cats.map(([c, v]) => `<div class="catrow"><span>${SHOP_CATS[c][0]}</span><span>${SHOP_CATS[c][1]}</span><b>${money(v)}</b><div class="bar"><i style="width:${v / top * 100}%"></i></div></div>`).join("") || `<p class="hint" style="padding:10px 0">Nothing spent ${per === "week" ? "this week" : "this month"} yet. Shops you finish in the List show up here.</p>`}</div>`;
+    h += `<h2>By category <small>${money(per === "week" ? wk : mo)}</small></h2><div class="card" style="gap:0;padding:8px 16px">${cats.map(([c, v]) => `<div class="catrow"><span>${SHOP_CATS[c][0]}</span><span>${SHOP_CATS[c][1]}</span><b>${money(v)}</b><div class="bar"><i style="width:${v / top * 100}%"></i></div></div>`).join("") || `<p class="hint" style="padding:12px 0">Nothing spent ${per === "week" ? "this week" : "this month"} yet. Shops you finish in the List show up here.</p>`}</div>`;
     const trips = (S.shop?.trips || []).slice().sort((x, y) => x.day < y.day ? 1 : x.day > y.day ? -1 : 0);
     if (trips.length) {
       const shown = ui.allTrips ? trips : trips.slice(0, 8);
-      h += `<h2>Recent shops</h2><div class="list">${shown.map(tr => `<div class="row slim" style="padding-left:14px"><div class="main"><div class="title">${fmtDay(tr.day)}${tr.where ? ` · ${esc(tr.where)}` : ""}</div><div class="sub"><span>${tr.lines.map(l => esc(l.name)).slice(0, 4).join(", ")}${tr.lines.length > 4 ? ` +${tr.lines.length - 4}` : ""}</span></div></div><span class="stat" style="color:var(--ink);font-weight:600">${money(tripTotal(tr))}</span><button type="button" class="mini muted" data-act="askDelTrip" data-id="${tr.id}" aria-label="Delete shop on ${fmtDay(tr.day)}">Delete</button></div>`).join("")}</div>`;
+      h += `<h2>Recent shops</h2><div class="list">${shown.map(tr => `<div class="row slim" style="padding-left:16px"><div class="main"><div class="title">${fmtDay(tr.day)}${tr.where ? ` · ${esc(tr.where)}` : ""}</div><div class="sub"><span>${tr.lines.map(l => esc(l.name)).slice(0, 4).join(", ")}${tr.lines.length > 4 ? ` +${tr.lines.length - 4}` : ""}</span></div></div><span class="stat" style="color:var(--ink);font-weight:600">${money(tripTotal(tr))}</span><button type="button" class="mini muted" data-act="askDelTrip" data-id="${tr.id}" aria-label="Delete shop on ${fmtDay(tr.day)}">Delete</button></div>`).join("")}</div>`;
       if (trips.length > 8) h += `<button type="button" class="fold" data-act="toggleAllTrips">${ui.allTrips ? "Show fewer" : `Show all ${trips.length}`}</button>`;
     }
     h += confirmBox();
@@ -1966,8 +1961,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   const wl = () => (S.wish ||= { items: [] });
   const wishItem = id => S.wish?.items.find(i => i.id === id);
   const wHash = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
-  const wGrad = t => { const a = wHash(t.toLowerCase()) % 360, b = (a + 40) % 360; return `linear-gradient(150deg,hsl(${a} 52% 50%),hsl(${b} 58% 34%))`; };
-  const wHost = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+    const wHost = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
   // "airpods $249 !" -> name, price in cents, urgency (! = must have).
   function parseWishText(raw) {
     let name = String(raw || ""), price = null, urg = 2;
@@ -1978,7 +1972,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   }
   function wishTile(i) {
     const [un, uk] = WISH_URG[i.urg] || WISH_URG[2], sub = [i.note, i.link && wHost(i.link)].filter(Boolean)[0] || "";
-    return `<div class="wtile u${i.urg}" style="background:${wGrad(i.name)}"><button type="button" class="wopen" data-act="openForm" data-form="wish:${i.id}" aria-label="Edit ${esc(i.name)}"><span class="wph" aria-hidden="true">${esc(i.name.split(/\s+/).slice(0, 2).join(" "))}</span>
+    return `<div class="wtile u${i.urg}"><button type="button" class="wopen" data-act="openForm" data-form="wish:${i.id}" aria-label="Edit ${esc(i.name)}"><span class="wph" aria-hidden="true">${esc(i.name.split(/\s+/).slice(0, 2).join(" "))}</span>
       ${i.price != null ? `<span class="wprice">${money(i.price).replace(/\.00$/, "")}</span>` : ""}
       <span class="wov"><span class="wurg ${uk}">${un}</span><b>${esc(i.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>
       <button type="button" class="wtick" data-act="wishGot" data-id="${i.id}" aria-label="Got ${esc(i.name)}">${ICON_CHECK}</button></div>`;
@@ -1996,14 +1990,14 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       h += `<div class="wsum"><p><span class="eyebrow" style="display:block">${open.length} item${open.length === 1 ? "" : "s"} on your list</span><span class="big">${about(total)}</span> <span class="hint" style="display:inline">to go</span></p>`;
       if (total) h += `<div class="wsplit" aria-hidden="true">${[1, 2, 3].map(u => sum(u) ? `<i class="${WISH_URG[u][1]}" style="width:${sum(u) / total * 100}%"></i>` : "").join("")}</div>`;
       h += `<div class="legend">${[1, 2, 3].filter(u => open.some(i => i.urg === u)).map(u => `<span><i class="${WISH_URG[u][1]}"></i>${WISH_URG[u][0]} ${about(sum(u))}</span>`).join("")}</div></div>`;
-      if (open.some(i => i.price == null)) h += `<p class="hint" style="margin-top:6px">${open.filter(i => i.price == null).length} without a price yet, so the total is a bit low.</p>`;
+      if (open.some(i => i.price == null)) h += `<p class="hint" style="margin-top:8px">${open.filter(i => i.price == null).length} without a price yet, so the total is a bit low.</p>`;
       h += `<div class="seg" role="group" aria-label="Sort wishlist">${[["urg", "Urgency"], ["price", "Price"], ["new", "Newest"]].map(([k, n]) => `<button type="button" data-act="wishSort" data-id="${k}" aria-pressed="${sort === k}">${n}</button>`).join("")}</div>`;
       h += `<div class="wgrid">${list.map(wishTile).join("")}</div>`;
     }
     if (got.length) {
       const g = got.slice().sort((a, b) => b.got.localeCompare(a.got)), paid = got.reduce((a, i) => a + (i.paid ?? i.price ?? 0), 0);
       h += `<button type="button" class="fold" data-act="toggleWishGot" aria-expanded="${!!ui.wishGot}">Got them (${got.length}${paid ? `, ${about(paid)}` : ""}) ${ui.wishGot ? "⌃" : "›"}</button>`;
-      if (ui.wishGot) h += `<div class="list">${g.map(i => `<div class="row slim" style="padding-left:14px"><button type="button" class="rowmain" data-act="openForm" data-form="wish:${i.id}"><span class="main"><span class="title" style="display:block">${esc(i.name)}</span><span class="sub"><span>Got ${fmtDay(i.got)}</span>${(i.paid ?? i.price) != null ? `<span>${money(i.paid ?? i.price)}</span>` : ""}</span></span></button><button type="button" class="mini" data-act="wishBack" data-id="${i.id}">Put back</button></div>`).join("")}</div>`;
+      if (ui.wishGot) h += `<div class="list">${g.map(i => `<div class="row slim" style="padding-left:16px"><button type="button" class="rowmain" data-act="openForm" data-form="wish:${i.id}"><span class="main"><span class="title" style="display:block">${esc(i.name)}</span><span class="sub"><span>Got ${fmtDay(i.got)}</span>${(i.paid ?? i.price) != null ? `<span>${money(i.paid ?? i.price)}</span>` : ""}</span></span></button><button type="button" class="mini" data-act="wishBack" data-id="${i.id}">Put back</button></div>`).join("")}</div>`;
     }
     return h;
   }
@@ -2040,7 +2034,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   // Packing looks like a page in a paper notebook (same look as Ben's Sermon Notes app):
   // lined paper with a red margin, handwriting, a taped-in remarks note and ink ticks.
   function packRow(i) {
-    return `<div class="nbrow${i.done ? " done" : ""}"><button type="button" class="nbbox" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}, ${i.done ? "packed" : "not packed"}. Tap to change." data-act="packTick" data-id="${i.id}"><span aria-hidden="true">${i.done ? "✓" : ""}</span></button>
+    return `<div class="nbrow${i.done ? " done" : ""}"><button type="button" class="nbbox" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}, ${i.done ? "packed" : "not packed"}. Tap to change." data-act="packTick" data-id="${i.id}"><span aria-hidden="true"></span></button>
       <button type="button" class="nbitem" data-act="openForm" data-form="pitem:${i.id}" aria-label="Change ${esc(i.name)}"><span class="nbname">${esc(i.name)}</span>${i.qty > 1 ? `<span class="nbqty">×${i.qty}</span>` : ""}${i.note ? `<span class="nbnote">${esc(i.note)}</span>` : ""}</button></div>`;
   }
   function renderPack() {
@@ -2052,7 +2046,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     h += `<section class="nbpage phead"><div class="ptop"><h2>${esc(cur.title)}</h2><button type="button" class="nbedit" data-act="openForm" data-form="plist:${cur.id}">Edit</button></div>
       ${cur.from ? `<p class="pwhen">${packWhen(cur)}</p>` : ""}
       ${cur.note ? `<div class="pnote"><i class="tape" aria-hidden="true"></i>${esc(cur.note).replace(/\n/g, "<br>")}</div>` : ""}
-      ${n ? `<p class="nbprog"><span>${d === n ? "All packed. Have a good trip! 🎉" : `${d} of ${n} packed`}</span><span class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="Packed"><i style="width:${pct}%"></i></span></p>` : ""}
+      ${n ? `<p class="nbprog"><span><b class="kv">${d} of ${n}</b> packed</span><span class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="Packed"><i style="width:${pct}%"></i></span></p>` : ""}
       <form class="nbadd" data-form="packquick"><span aria-hidden="true">+</span><label for="pq" style="flex:1"><span class="sr" hidden>Add to ${esc(cur.title)}</span><input id="pq" name="q" placeholder="socks x5, the thin ones" maxlength="200" autocomplete="off" enterkeyhint="done"></label><button class="nbbtn" type="submit">Add</button></form>`;
     const todo = cur.items.filter(i => !i.done), done = cur.items.filter(i => i.done);
     if (!n) h += `<p class="nbtxt nbhint">Nothing on this page yet. Write above, like "t-shirts x4" or "charger, the long cable". Tap an item to change it.</p>`;
@@ -2100,7 +2094,7 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     const kind = it ? (isTracked(it) ? "track" : it.staple ? "staple" : "once") : (kindHint || "once");
     const cat = it?.cat || "other", t = today();
     const p = it && isTracked(it) ? stockPlan(it, t) : null;
-    const cats = Object.entries(SHOP_CATS).map(([k, [em, n]]) => `<button type="button" role="radio" aria-checked="${k === cat}" data-act="pickIn" data-name="cat" data-id="${k}">${em} ${n}</button>`).join("");
+    const cats = Object.entries(SHOP_CATS).map(([k, [em, n]]) => `<button type="button" role="radio" aria-checked="${k === cat}" data-act="pickIn" data-name="cat" data-id="${k}">${n}</button>`).join("");
     const kinds = [["track", "Fresh, track stock"], ["staple", "Cupboard staple"], ["once", "Just this once"]].map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === kind}" data-act="pickIn" data-name="kind" data-id="${k}">${n}</button>`).join("");
     const stock = p ? half(p.now) : 0;
     return `<h2>${it ? "Edit item" : "New item"}</h2><form class="card" data-form="item" ${it ? `data-id="${it.id}"` : "data-autofocus"}>
@@ -2120,20 +2114,20 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
   }
   function countForm() {
     const t = today(), its = (S.shop?.items || []).filter(i => isTracked(i) || isCounted(i));
-    const rows = its.map(it => { const v = haveNow(it, t); return `<div class="row slim" style="padding-left:14px"><div class="main"><div class="title">${esc(it.name)}</div><div class="sub"><span>Ascend thinks ${qtyTxt(v)}</span></div></div>
+    const rows = its.map(it => { const v = haveNow(it, t); return `<div class="row slim" style="padding-left:16px"><div class="main"><div class="title">${esc(it.name)}</div><div class="sub"><span>Ascend thinks ${qtyTxt(v)}</span></div></div>
       <div class="step2"><button type="button" data-act="cntStep" data-id="-0.5" aria-label="Less ${esc(it.name)}">−</button><input name="n-${it.id}" inputmode="decimal" value="${v}" data-was="${v}" aria-label="${esc(it.name)} left"><button type="button" data-act="cntStep" data-id="0.5" aria-label="More ${esc(it.name)}">+</button></div></div>`; }).join("");
-    return `<h2>Count what's left</h2><form data-form="count"><p class="hint">Change only what's wrong. Halves are fine. Each count teaches Ascend how fast you really use things.</p><div class="list" style="margin-top:10px">${rows}</div>
-      <div class="btns" style="margin-top:14px"><button class="btn" type="submit">Save count</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button></div></form>`;
+    return `<h2>Count what's left</h2><form data-form="count"><p class="hint">Change only what's wrong. Halves are fine. Each count teaches Ascend how fast you really use things.</p><div class="list" style="margin-top:12px">${rows}</div>
+      <div class="btns" style="margin-top:16px"><button class="btn" type="submit">Save count</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button></div></form>`;
   }
   function tripForm() {
     const t = today(), cart = S.shop?.cart || {}, L = shopList(t).filter(l => cart[l.it.id]);
     if (!L.length) return "";
     const tot = L.reduce((a, l) => a + lineCents(l), 0);
     return `<h2>Finish shop</h2><form data-form="trip"><p class="hint">${fmtDay(t)}. Check the prices against your receipt; Ascend remembers them for next time.</p>
-      <label for="tr-w" style="margin-top:10px">Where (optional)<input id="tr-w" name="where" maxlength="60" value="${esc(S.shop?.lastWhere || "")}" autocomplete="off"></label>
-      <div class="list" style="margin-top:10px">${L.map(l => { const c = l.it.price ? (lineCents(l) / 100).toFixed(2) : ""; return `<div class="row slim tripln" style="padding-left:14px"><div class="main"><div class="title">${esc(l.it.name)}</div><div class="sub"><span>${l.it.price ? `${money(l.it.price)} each` : "How many, and what you paid"}</span></div></div>
+      <label for="tr-w" style="margin-top:12px">Where (optional)<input id="tr-w" name="where" maxlength="60" value="${esc(S.shop?.lastWhere || "")}" autocomplete="off"></label>
+      <div class="list" style="margin-top:12px">${L.map(l => { const c = l.it.price ? (lineCents(l) / 100).toFixed(2) : ""; return `<div class="row slim tripln" style="padding-left:16px"><div class="main"><div class="title">${esc(l.it.name)}</div><div class="sub"><span>${l.it.price ? `${money(l.it.price)} each` : "How many, and what you paid"}</span></div></div>
         <div class="tripin"><div class="step2"><button type="button" data-act="cntStep" data-id="-1" aria-label="Fewer ${esc(l.it.name)}">−</button><input name="q-${l.it.id}" inputmode="decimal" value="${half(l.qty)}" aria-label="How many ${esc(l.it.name)} you bought"><button type="button" data-act="cntStep" data-id="1" aria-label="More ${esc(l.it.name)}">+</button></div><input class="pricein" name="c-${l.it.id}" inputmode="decimal" placeholder="0.00" value="${c}" data-was="${c}" aria-label="${esc(l.it.name)} total price"></div></div>`; }).join("")}</div>
-      <p class="hint" style="margin-top:10px">Estimated total ${money(tot)}. Change the number if you bought more or fewer; the price follows unless you've typed your own. Saving adds what you paid to this week and ${monthName(t)}, adds everything you bought to Stock, and leaves anything you didn't tick on the list.</p>
+      <p class="hint" style="margin-top:12px">Estimated total ${money(tot)}. Change the number if you bought more or fewer; the price follows unless you've typed your own. Saving adds what you paid to this week and ${monthName(t)}, adds everything you bought to Stock, and leaves anything you didn't tick on the list.</p>
       <div class="btns" style="margin-top:12px"><button class="btn" type="submit">Save shop</button><button class="btn ghost" type="button" data-act="closeForm">Keep shopping</button></div></form>`;
   }
   // Quick add: "toothpaste $4.50 x2". An item with the same name is put back on the list instead of duplicated.
@@ -2269,9 +2263,9 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
 
   // ---------- Actions ----------
   function applyTemplate() {
-    const t = today(), g = { id: uid(), name: "Read 24 books", emoji: "📚", color: "green", target: 24, unit: "books", deadline: `${parse(t).getFullYear()}-12-31`, createdDay: t };
+    const t = today(), g = { id: uid(), name: "Read 24 books", color: "green", target: 24, unit: "books", deadline: `${parse(t).getFullYear()}-12-31`, createdDay: t };
     S.goals.push(g);
-    S.habits.push({ id: uid(), name: "Read for 20 minutes", emoji: "📖", days: [], goalId: g.id, amount: 0, startDay: t });
+    S.habits.push({ id: uid(), name: "Read for 20 minutes", days: [], goalId: g.id, amount: 0, startDay: t });
     S.tasks.push({ id: uid(), title: "Finish current book", due: addDays(t, 6), priority: 2, goalId: g.id, amount: 1, done: false });
     S.tasks.push({ id: uid(), title: "Pick the next book", due: t, priority: 3, goalId: null, amount: 0, done: false });
     S.started = true;
@@ -2297,26 +2291,19 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     document.body.appendChild(el);
     toastTimer = setTimeout(() => el.remove(), 4500);
   }
-  function confetti() {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
-    const cols = COLOR_KEYS.map(k => COLORS[k][0]);
-    for (let i = 0; i < 36; i++) { const c = document.createElement("i"); c.style.left = Math.random() * 100 + "%"; c.style.background = cols[i % cols.length]; c.style.animationDelay = Math.random() * 0.4 + "s"; c.style.transform = `rotate(${Math.random() * 180}deg)`; box.appendChild(c); }
-    document.body.appendChild(box); setTimeout(() => box.remove(), 2400);
-  }
-  const CHEERS = ["Nice one!", "Done. Keep it rolling.", "Another step up.", "That's the way.", "Small wins add up.", "Lovely. On to the next."];
+  
   // After something is checked off: the biggest bit of good news wins.
   function celebrate(x, before, day, undo) {
     const g = x.goalId && goalById(x.goalId), after = dayCounts(day);
     if (g && Number(x.amount)) {
       const pct = pctOf(g), mark = [100, 75, 50, 25].find(m => before.pct < m && pct >= m);
-      if (mark === 100) { confetti(); return toast(`🎉 <b>${esc(g.name)}</b>: target reached!`, undo); }
-      if (after.total && after.done >= after.total && before.done < before.total) { confetti(); return toast(`All done for ${day === today() ? "today" : fmtDay(day)}. Brilliant! 🎉`, undo); }
-      if (mark) return toast(`${mark === 50 ? "Halfway" : mark + "%"} to <b>${esc(g.name)}</b>! 🙌`, undo);
+      if (mark === 100) return toast(`<b>${esc(g.name)}</b>: target reached`, undo);
+      if (after.total && after.done >= after.total && before.done < before.total) return toast(`Everything due ${day === today() ? "today" : fmtDay(day)} is done`, undo);
+      if (mark) return toast(`<b>${esc(g.name)}</b> is at ${mark}%`, undo);
       return toast(`+${fmtAmt(Number(x.amount), g.unit)} · ${esc(g.name)} now ${ofTarget(g, goalProgress(g))}`, undo);
     }
-    if (after.total && after.done >= after.total && before.done < before.total) { confetti(); return toast(`All done for ${day === today() ? "today" : fmtDay(day)}. Brilliant! 🎉`, undo); }
-    toast(CHEERS[Math.floor(Math.random() * CHEERS.length)], undo);
+    if (after.total && after.done >= after.total && before.done < before.total) return toast(`Everything due ${day === today() ? "today" : fmtDay(day)} is done`, undo);
+    toast(`Marked ${esc(x.name || x.title || "it")} done`, undo);
   }
   const beforeOf = (x, day) => { const g = x.goalId && goalById(x.goalId); return { pct: g ? pctOf(g) : 0, ...dayCounts(day) }; };
   function pickIn(form, name, val, el) {
@@ -2376,18 +2363,18 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
     },
     packDel(id) { const L = S.pack?.lists || [], n = L.findIndex(x => x.id === id); if (n < 0) return; const [l] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(l.title)}`, () => { S.pack.lists.splice(n, 0, l); uiPrefs.pk = l.id; saveUiPrefs(); save(); }); },
     packItemDel(id) { const l = packListOf(id); if (!l) return; const n = l.items.findIndex(x => x.id === id), [i] = l.items.splice(n, 1); ui.form = null; save(); toast(`Removed ${esc(i.name)}`, () => { l.items.splice(n, 0, i); save(); }); },
-    craveGot(id, el) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const was = c.got; c.got = el.dataset.v; save(); toast(c.got === "skip" ? `Let go of ${esc(c.name)}. Nice. 💪` : `Had ${esc(c.name)}. Enjoy it! 😋`, () => { if (was) c.got = was; else delete c.got; save(); }); },
+    craveGot(id, el) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const was = c.got; c.got = el.dataset.v; save(); toast(c.got === "skip" ? `Let go of ${esc(c.name)}` : `Had ${esc(c.name)}`, () => { if (was) c.got = was; else delete c.got; save(); }); },
     craveAgain(id) { const o = S.cravings?.list.find(x => x.id === id); if (!o) return; const c = logCrave(o.name, { cat: o.cat }); toast(`Logged ${esc(c.name)}`, () => { S.cravings.list = S.cravings.list.filter(x => x !== c); save(); }); },
     craveDel(id) { const L = S.cravings?.list || [], i = L.findIndex(x => x.id === id); if (i < 0) return; const [c] = L.splice(i, 1); ui.form = null; save(); toast(`Deleted ${esc(c.name)}`, () => { S.cravings.list.splice(i, 0, c); save(); }); },
-    craveShop(id) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const sh = shop(); let it = sh.items.find(i => i.name.toLowerCase() === c.name.toLowerCase()); if (!it) { it = { id: uid(), name: c.name, cat: c.cat === "drink" ? "drinks" : "snacks", note: "From your cravings" }; sh.items.push(it); } it.want = (it.want || 0) + 1; save(); toast(`${esc(c.name)} is on Saturday's list 🛒`); },
-    cravePlan(id) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const sat = nextShopDay(today()); S.tasks.push({ id: uid(), title: `Have ${c.name}`, due: sat, priority: 3, goalId: null, amount: 0, done: false }); save(); toast(`Planned: ${esc(c.name)} on ${wdName(sat)} 📅`); },
+    craveShop(id) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const sh = shop(); let it = sh.items.find(i => i.name.toLowerCase() === c.name.toLowerCase()); if (!it) { it = { id: uid(), name: c.name, cat: c.cat === "drink" ? "drinks" : "snacks", note: "From your cravings" }; sh.items.push(it); } it.want = (it.want || 0) + 1; save(); toast(`${esc(c.name)} is on Saturday's list`); },
+    cravePlan(id) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const sat = nextShopDay(today()); S.tasks.push({ id: uid(), title: `Have ${c.name}`, due: sat, priority: 3, goalId: null, amount: 0, done: false }); save(); toast(`Planned: ${esc(c.name)} on ${wdName(sat)}`); },
     toggleShopRest() { ui.shopRest = !ui.shopRest; },
     toggleWishGot() { ui.wishGot = !ui.wishGot; },
     wishSort(id) { uiPrefs.ws = id; saveUiPrefs(); },
     wishGot(id) {
       const i = wishItem(id); if (!i) return;
       i.got = today(); if (i.price != null) i.paid = i.price; save();
-      toast(`Got ${esc(i.name)} 🎉`, () => { delete i.got; delete i.paid; save(); });
+      toast(`Marked ${esc(i.name)} as bought`, () => { delete i.got; delete i.paid; save(); });
     },
     wishBack(id) { const i = wishItem(id); if (!i) return; delete i.got; delete i.paid; save(); toast(`${esc(i.name)} is back on your wishlist`); },
     wishDel(id) { const L = S.wish?.items || [], n = L.findIndex(x => x.id === id); if (n < 0) return; const [i] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(i.name)}`, () => { S.wish.items.splice(n, 0, i); save(); }); },
@@ -2424,9 +2411,9 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       const prev = logOf(h, k), start = h.startDay;
       setLog(id, k, v => v === "rest" ? null : "rest");
       const undo = () => { setLog(id, k, () => prev || null); h.startDay = start; save(); };
-      toast(logOf(h, k) === "rest" ? `Rest day for ${esc(h.name)}. Rest is part of the plan. 🌿` : `Rest day removed`, undo);
+      toast(logOf(h, k) === "rest" ? `Rest day for ${esc(h.name)}` : `Rest day removed`, undo);
     },
-    moveTomorrow(id) { const x = S.tasks.find(t => t.id === id); if (!x) return; const was = x.due; ui.form = null; x.due = addDays(today(), 1); save(); toast(`Moved to tomorrow. Future you has it. 👍`, () => { x.due = was; save(); }); },
+    moveTomorrow(id) { const x = S.tasks.find(t => t.id === id); if (!x) return; const was = x.due; ui.form = null; x.due = addDays(today(), 1); save(); toast(`Moved to tomorrow`, () => { x.due = was; save(); }); },
     groupBy(v) { uiPrefs.groupBy = v === "time" ? "time" : "goal"; saveUiPrefs(); },
     focusGoal(id) { ui.focus = ui.focus === id ? null : id; },
     toggleDone() { ui.showDone = !ui.showDone; },
@@ -2489,8 +2476,8 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       m.done = !m.done; m.doneOn = m.done ? today() : null; save();
       const undo = () => { Object.assign(m, was); save(); };
       const left = g.milestones.filter(x => !x.done).length;
-      if (m.done && !left) { confetti(); toast(`Every step of ${esc(g.name)} is done! 🎉`, undo); }
-      else toast(m.done ? `Step done: ${esc(m.name)} ✨ ${left} to go.` : `Unticked ${esc(m.name)}`, undo);
+      if (m.done && !left) toast(`Every step of ${esc(g.name)} is done`, undo);
+      else toast(m.done ? `Step done: ${esc(m.name)}. ${left} to go.` : `Unticked ${esc(m.name)}`, undo);
     },
     toggleGoal(id) { ui.openGoal = ui.openGoal === id ? null : id; },
     toggleDay(_, el) { const d = Number(el.dataset.day); draftDays = draftDays.includes(d) ? draftDays.filter(x => x !== d) : [...draftDays, d]; el.setAttribute("aria-pressed", String(draftDays.includes(d))); return Promise.resolve(); },
@@ -2644,14 +2631,14 @@ label.pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
       S.tasks.push(x); S.started = true; save();
       const fromSheet = ui.form === "add"; ui.form = null; ui.draft = null; render();
       const when = !x.due ? "with no date" : x.due === today() ? "for today" : x.due === addDays(today(), 1) ? "for tomorrow" : "for " + fmtDay(x.due);
-      toast(`Added ${when} ✨`, () => { S.tasks = S.tasks.filter(y => y.id !== x.id); save(); });
+      toast(`Added ${when}`, () => { S.tasks = S.tasks.filter(y => y.id !== x.id); save(); });
       if (!fromSheet) document.getElementById("qa")?.focus();
       return;
     }
     if (kind === "cravequick") {
       const raw = String(fd.get("q") || "").trim(); if (!raw) return;
       const c = logCrave(raw); render();
-      toast(`Logged ${esc(c.name)} ${CRAVE_CATS[c.cat][0]}`, () => { S.cravings.list = S.cravings.list.filter(x => x !== c); save(); });
+      toast(`Logged ${esc(c.name)}`, () => { S.cravings.list = S.cravings.list.filter(x => x !== c); save(); });
       return;
     }
     if (kind === "crave") {
