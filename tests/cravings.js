@@ -103,7 +103,7 @@ const view = p => p.innerText('#view');
     ok(/Last week's cravings: 6/.test(await view(p)), 'Sunday: Today shows last week\'s card');
     await go(p);
     const v = await view(p);
-    ok(/Sat 28 Nov – Fri 4 Dec/.test(v) && /1 craving\b/.test(v), 'week across months: Sat 28 Nov – Fri 4 Dec with 1 craving');
+    ok(/Sat 28 Nov – Fri 4 Dec/.test(v) && /1\s+craving\b/.test(v), 'week across months: Sat 28 Nov – Fri 4 Dec with 1 craving');
     errs.push(...p.errs); await ctx.close();
   }
   // 4. No cravings yet: empty state, logging works from nothing.
