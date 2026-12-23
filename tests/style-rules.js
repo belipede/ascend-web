@@ -17,7 +17,8 @@ const seed = { v: 1, started: true, trialStart: day(-10), savedAt: Date.now(), o
   shop: { items: [{ id: 's1', name: 'Fresh milk 1L', cat: 'dairy', price: 315, rate: 2, keeps: 7, stock: 1, stockOn: day(-2), boughtOn: day(-6), want: 1 }], trips: [], cart: {}, budget: { week: 7000 }, shopDay: 6 },
   wish: { items: [{ id: 'w1', name: 'Running shoes', price: 16000, urg: 1, added: day(-3) }, { id: 'w2', name: 'Kindle', price: 23900, urg: 2, added: day(-5) }] },
   cravings: { list: [{ id: 'c1', name: 'Bubble tea', cat: 'drink', day: day(0), at: '15:00', level: 2 }] },
-  pack: { lists: [{ id: 'p1', title: 'Bangkok trip', from: day(5), to: day(8), note: 'Flight 7.40am', items: [{ id: 'i1', name: 'T-shirts', qty: 4 }, { id: 'i2', name: 'Passport', qty: 1, done: true }] }] } };
+  pack: { lists: [{ id: 'p1', title: 'Bangkok trip', from: day(5), to: day(8), note: 'Flight 7.40am', items: [{ id: 'i1', name: 'T-shirts', qty: 4 }, { id: 'i2', name: 'Passport', qty: 1, done: true }] }] },
+  events: { list: [{ id: 'e1', title: 'Dinner', day: day(0), at: '19:00', mins: 120, who: 'Sam', where: 'Jewel', pr: 1 }, { id: 'e2', title: 'Chalet', day: day(1), days: 3, pr: 2 }] } };
 
 function audit() {
   const px = v => parseFloat(v) || 0, out = { sizes: new Set(), weights: new Set(), grads: [], radii: [], grid: [], blur: [], filled: 0, big: 0, emoji: [] };
@@ -49,13 +50,14 @@ function audit() {
     await p.evaluate(d => { localStorage.clear(); localStorage.setItem('ascend-proto-v1', JSON.stringify(d)); }, seed);
     await p.reload(); await p.waitForTimeout(400);
     const accentRgb = await p.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--accent)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
-    const screens = [['today', null], ['goals', null], ['habits', null], ['tasks', 'todo'], ['tasks', 'shop:stock'], ['tasks', 'shop:list'], ['tasks', 'shop:wish'], ['tasks', 'crave'], ['tasks', 'pack'], ['more', null]];
-    for (const [tab, sub] of screens) {
+    const screens = [['today', null], ['goals', null], ['habits', null], ['tasks', 'todo'], ['tasks', 'cal'], ['tasks', 'shop:stock'], ['tasks', 'shop:list'], ['tasks', 'shop:wish'], ['tasks', 'crave'], ['tasks', 'pack'], ['more', null], ['tasks', 'cal', 'week'], ['today', null, 'today']];
+    for (const [tab, sub, lay] of screens) {
+      if (lay) { await p.click('nav.tabs button[data-tab="more"]'); await p.click(`[data-name="lay"][data-id="${lay}"]`); }
       await p.click(`nav.tabs button[data-tab="${tab}"]`); await p.waitForTimeout(200);
       if (sub) { const [tv, sv] = sub.split(':'); await p.click(`[data-act="tasksView"][data-id="${tv}"]`); await p.waitForTimeout(200); if (sv) { await p.click(`[data-act="shopView"][data-id="${sv}"]`); await p.waitForTimeout(200); } }
       const a = await p.evaluate(audit);
-      const filled = await p.evaluate(acc => { let n = 0; for (const el of document.querySelectorAll('#view button, #view .btn, .fab, .cartbar .btn')) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) continue; if (el.matches('.check, .cal button, .strip button, .days button, .pills *, .srow .acts button, .nbbox, .seg button, .ptabs button')) continue; if (getComputedStyle(el).backgroundColor === acc) n++; } return n; }, accentRgb);
-      const label = `${dark ? 'dark' : 'light'} ${tab}${sub ? ' ' + sub : ''}`;
+      const filled = await p.evaluate(acc => { let n = 0; for (const el of document.querySelectorAll('#view button, #view .btn, .fab, .cartbar .btn')) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) continue; if (el.matches('.check, .cal button, .mcal button, .strip button, .days button, .pills *, .srow .acts button, .nbbox, .seg button, .ptabs button')) continue; if (getComputedStyle(el).backgroundColor === acc) n++; } return n; }, accentRgb);
+      const label = `${dark ? 'dark' : 'light'} ${tab}${sub ? ' ' + sub : ''}${lay ? ' ' + lay : ''}`;
       ok(a.sizes.every(s => ['13px', '17px', '28px'].includes(s)), `${label}: text sizes only 13/17/28 (${a.sizes.join(', ')})`);
       ok(a.weights.every(w => ['400', '600'].includes(w)), `${label}: weights only regular/semibold (${a.weights.join(', ')})`);
       ok(!a.grads.length, `${label}: no gradients ${a.grads.slice(0, 3).join(' ')}`);
