@@ -50,13 +50,14 @@ function audit() {
     await p.evaluate(d => { localStorage.clear(); localStorage.setItem('ascend-proto-v1', JSON.stringify(d)); }, seed);
     await p.reload(); await p.waitForTimeout(400);
     const accentRgb = await p.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--accent)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
-    const screens = [['today', null], ['goals', null], ['habits', null], ['tasks', 'todo'], ['tasks', 'cal'], ['tasks', 'shop:stock'], ['tasks', 'shop:list'], ['tasks', 'shop:wish'], ['tasks', 'crave'], ['tasks', 'pack'], ['more', null]];
-    for (const [tab, sub] of screens) {
+    const screens = [['today', null], ['goals', null], ['habits', null], ['tasks', 'todo'], ['tasks', 'cal'], ['tasks', 'shop:stock'], ['tasks', 'shop:list'], ['tasks', 'shop:wish'], ['tasks', 'crave'], ['tasks', 'pack'], ['more', null], ['tasks', 'cal', 'week'], ['today', null, 'today']];
+    for (const [tab, sub, lay] of screens) {
+      if (lay) { await p.click('nav.tabs button[data-tab="more"]'); await p.click(`[data-name="lay"][data-id="${lay}"]`); }
       await p.click(`nav.tabs button[data-tab="${tab}"]`); await p.waitForTimeout(200);
       if (sub) { const [tv, sv] = sub.split(':'); await p.click(`[data-act="tasksView"][data-id="${tv}"]`); await p.waitForTimeout(200); if (sv) { await p.click(`[data-act="shopView"][data-id="${sv}"]`); await p.waitForTimeout(200); } }
       const a = await p.evaluate(audit);
       const filled = await p.evaluate(acc => { let n = 0; for (const el of document.querySelectorAll('#view button, #view .btn, .fab, .cartbar .btn')) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) continue; if (el.matches('.check, .cal button, .mcal button, .strip button, .days button, .pills *, .srow .acts button, .nbbox, .seg button, .ptabs button')) continue; if (getComputedStyle(el).backgroundColor === acc) n++; } return n; }, accentRgb);
-      const label = `${dark ? 'dark' : 'light'} ${tab}${sub ? ' ' + sub : ''}`;
+      const label = `${dark ? 'dark' : 'light'} ${tab}${sub ? ' ' + sub : ''}${lay ? ' ' + lay : ''}`;
       ok(a.sizes.every(s => ['13px', '17px', '28px'].includes(s)), `${label}: text sizes only 13/17/28 (${a.sizes.join(', ')})`);
       ok(a.weights.every(w => ['400', '600'].includes(w)), `${label}: weights only regular/semibold (${a.weights.join(', ')})`);
       ok(!a.grads.length, `${label}: no gradients ${a.grads.slice(0, 3).join(' ')}`);

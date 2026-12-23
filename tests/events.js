@@ -172,6 +172,32 @@ const quick = async (p, txt) => { await p.fill('#eq', txt); await p.press('#eq',
     const d = seed(); delete d.events; const n = await phone(b, d); await n.p.fill('#qa', 'x1'); await n.p.press('#qa', 'Enter'); await n.p.waitForTimeout(200); const a = await stored(n.p);
     ok(!('events' in a) && JSON.stringify(a.pack) === JSON.stringify(d.pack), 'without events nothing extra is written'); await n.ctx.close();
   }
+  { // 9. Calendar settings (v1.19): layout, week start, tasks shown, default reminder; kept on this phone, never in the data.
+    const { ctx, p } = await phone(b, seed()); const set = async (n, v) => { await tab(p, 'more'); await click(p, `[data-act="calSet"][data-name="${n}"][data-id="${v}"]`); };
+    await cal(p); await click(p, '[data-act="goCalSet"]'); ok(await p.isVisible('#calset') && await p.getAttribute('[data-name="lay"][data-id="month"]', 'aria-checked') === 'true', 'Calendar settings opens from the calendar; Month is the default');
+    await set('sun', '1'); await cal(p); const n = new Date();
+    ok((await p.innerText('.mcal .h >> nth=0')) === 'Su' && await p.$$eval('.mcal > *', x => x.slice(7).findIndex(e => e.tagName === 'BUTTON')) === new Date(n.getFullYear(), n.getMonth(), 1).getDay(), 'Sunday start moves the headings and the 1st together');
+    await set('noTasks', '1'); await cal(p); await click(p, `.mcal [data-id="${day(0)}"]`); await p.fill('#eq', 'Peek tomorrow'); await p.press('#eq', 'Enter'); await p.waitForTimeout(150);
+    ok(!/Pay bill/.test(await p.innerText('#view')) && !(await p.$('.cm .tk')), 'Events only hides tasks');
+    await set('noTasks', ''); await set('lay', 'week'); await cal(p);
+    ok(await p.$$eval('.wday', x => x.length) === 7 && await p.getAttribute('.wdate >> nth=0', 'data-id') === (() => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - d.getDay()); return key(d); })(), 'Week plan shows 7 days from Sunday');
+    await click(p, '.mnav >> nth=1'); ok(/Back to this week/.test(await p.innerText('#view')), 'next week offers a way back'); await click(p, '.mcard >> text=Back to this week');
+    await tab(p, 'more'); await p.selectOption('#cs-remind', '30'); await cal(p); const k6 = await p.getAttribute('.wdate >> nth=6', 'data-id'); await click(p, '.wdate >> nth=6');
+    ok(await p.inputValue('#ev-d') === k6 && await p.inputValue('#ev-r') === '30', 'tapping a date adds there, with your usual reminder'); await click(p, '.sheet [data-act="closeForm"].btn');
+    await set('lay', 'today'); await tab(p, 'tasks'); ok(!(await p.$('[data-act="tasksView"][data-id="cal"]')) && await p.innerText('#heading') === 'Tasks', 'On Today hides the Calendar tab and lands on To do');
+    await tab(p, 'today'); ok(await p.$$eval('.mcal button', x => x.length) === 7 && !(await p.$('.strip')), 'Today shows a week in place of the day strip');
+    await click(p, '[data-act="calOpen"]'); ok(await p.$$eval('.mcal button', x => x.length) >= 28, 'and it opens into the month'); await click(p, '[data-act="calOpen"]');
+    await p.click('.mnav >> nth=1'); await p.waitForTimeout(150); const e = await quick(p, 'Later thing 5pm'); ok(e.day === day(7) && e.remind === 30, 'a future day opens for adding events');
+    await click(p, '.mhead [data-act="calPick"]:has-text("Today")');
+    await click(p, '.mnav >> nth=0'); await click(p, '.mhead [data-act="calPick"]:has-text("Today")');
+    if (!(await p.$(`.mcal [data-id="${day(-1)}"]`))) await click(p, '.mnav >> nth=0');
+    await click(p, `.mcal [data-id="${day(-1)}"]`); ok(/Logging habits for/.test(await p.innerText('#view')) && /Church/.test(await p.innerText('#view')), 'yesterday still opens for logging habits');
+    await click(p, '[data-act="pickDay"]'); ok(!/Logging habits for/.test(await p.innerText('#view')), 'Back to today works');
+    await p.reload(); await p.waitForTimeout(400); ok(!!(await p.$('.mcal')), 'settings stay after reopening');
+    const s = await stored(p); ok(!('cal' in s) && s.events.list[0].remind === 1440, 'settings are not in your data and old events are unchanged');
+    await p.evaluate(() => { const u = JSON.parse(localStorage.getItem('ascend-ui-v1')); u.cal = { lay: 'zzz', remind: 'x' }; localStorage.setItem('ascend-ui-v1', JSON.stringify(u)); }); await p.reload(); await p.waitForTimeout(400); ok(!!(await p.$('.strip')), 'a bad setting falls back to Month');
+    errs.push(...p.errs); await ctx.close();
+  }
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

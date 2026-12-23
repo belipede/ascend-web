@@ -197,6 +197,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cm i.tk, .mkey i.tk { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .mcal button[aria-pressed="true"] .cm i { background: var(--accent-ink); } .mcal button[aria-pressed="true"] .cm i.tk { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
 .mkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13px; color: var(--muted); } .mkey i { display: inline-block; margin-right: 8px; vertical-align: 2px; }
+.mhead .mopen { font-size: 17px; padding-left: 0; }
+.wplan { margin-top: 12px; } .wday { display: flex; border-top: 1px solid var(--line); } .wday:first-child { border-top: 0; }
+.wdate { flex: none; width: 56px; padding: 12px 0; border: 0; background: none; font: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; cursor: pointer; } .wdate small { color: var(--muted); } .wdate b.now { color: var(--accent-text); }
+.wit { flex: 1; min-width: 0; } .wit > .hint { padding: 20px 0; } .wit .row.slim.evrow { padding-left: 0; } .wit .evrow + .evrow { border-top: 1px solid var(--line); } .wday.past .evrow, .wday.past .wdate { opacity: .6; }
 .evlinks a { display: grid; place-items: center; text-decoration: none; }
 /* Shopping */
 .shophead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -524,7 +528,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.18.0-web";
+  const VERSION = "v1.19.0-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -1437,7 +1441,11 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     if (cs && cs.done && uiPrefs.checkSeen !== cs.start) h += `<p class="note"><span>Your 14-day check is finished: opened on ${cs.opens} days, goal progress on ${cs.goal}. See More for details.</span><button type="button" class="mini" data-act="seenCheck" style="min-height:32px;padding:4px 8px">OK</button></p>`;
     if (!past && exportDue()) h += `<p class="note"><span>It's been a week since your data was last exported. A copy in Notes or Files keeps it safe if this phone loses it.</span><span style="display:flex;gap:4px"><button type="button" class="mini" data-act="goExport" style="min-height:32px;padding:4px 8px">Export</button><button type="button" class="mini muted" data-act="snoozeExport" style="min-height:32px;padding:4px 8px">Later</button></span></p>`;
     if (!past) h += cravePeek(t) + shopPeek(t);
-    h += dayStrip(d);
+    if (calLay() === "today") {
+      h += todayCal();
+      const k = calDay();
+      if (k !== d) return h + dayPanel(k) + calSetBtn + confirmBox();
+    } else h += dayStrip(d);
     if (past) h += `<p class="note"><span>Logging habits for <b>${fmtDay(d)}</b>.</span><button type="button" class="mini" data-act="pickDay" data-day="${t}" style="min-height:32px;padding:4px 8px">Back to today</button></p>`;
     if (goals.length && !past) h += goalStrip(goals);
     if (!focus) h += todayEvents(d);
@@ -1686,7 +1694,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   // On Today: that day's events, or a one-line look at the next one within two weeks.
   function todayEvents(d) {
     const L = evOn(d), t = today();
-    if (L.length) return `<h2 class="ghead evhead">Events<button type="button" class="mini" data-act="goCal" data-id="${d}">Calendar</button></h2><div class="list">${L.map(e => evRow(e, d)).join("")}</div>`;
+    if (L.length) return `<h2 class="ghead evhead">Events${calLay() === "today" ? "" : `<button type="button" class="mini" data-act="goCal" data-id="${d}">Calendar</button>`}</h2><div class="list">${L.map(e => evRow(e, d)).join("")}</div>`;
     const nx = d === t && evNext(t, 1)[0];
     if (!nx || nx.day > addDays(t, 14)) return "";
     return `<div class="peek evpeek"><span>Next: <b>${esc(nx.title)}</b>, ${nx.day === addDays(t, 1) ? "tomorrow" : fmtDay(nx.day)}${nx.at ? " " + clock(nx.at) : ""}</span><button type="button" class="mini" data-act="goCal" data-id="${nx.day}">See</button></div>`;
@@ -1723,10 +1731,20 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   }
   const evChips = q => [fmtDay(q.day), q.at ? clock(q.at) : "", q.days ? `${q.days} days` : q.mins ? durTxt(q.mins) : "", q.where ? esc(q.where) : "", q.who ? "with " + esc(q.who) : "", q.pr === 1 ? "High" : q.pr === 3 ? "Low" : ""].filter(Boolean).map(x => `<span class="chip">${x}</span>`).join("");
 
+  // Calendar settings (More → Calendar) are display settings, so they stay on this phone and aren't synced.
+  // lay: "month" (default), "week" or "today"; sun: weeks start on Sunday; noTasks: events only; remind: minutes for new events.
+  const LAYS = [["month", "Month"], ["week", "Week plan"], ["today", "On Today"]];
+  const calPref = () => { const c = uiPrefs.cal; return c && typeof c === "object" ? c : {}; };
+  const calLay = () => LAYS.some(([k]) => k === calPref().lay) ? calPref().lay : "month";
+  const calRemind = () => Number.isInteger(calPref().remind) && REMINDS.some(([k]) => k === calPref().remind) ? { remind: calPref().remind } : {};
+  const calWeek = k => calPref().sun ? addDays(k, -weekday(k)) : weekStart(k);
+  const calHeads = () => (calPref().sun ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0]).map(i => `<span class="h" aria-hidden="true">${DAY_LETTERS[i]}</span>`).join("");
   const calDay = () => ui.cd || today();
+  // Shows a day in the calendar. On Today, the last 6 days also open for logging habits, as the day strip does.
+  function calShow(k) { const t = today(); ui.cd = k; ui.cm = null; if (calLay() === "today") ui.day = k < t && k >= addDays(t, -6) ? k : null; }
   const calMonthOf = () => ui.cm || calDay().slice(0, 7);
   const monthShift = (ym, n) => { const [y, m] = ym.split("-").map(Number); return dk(new Date(y, m - 1 + n, 1, 12)).slice(0, 7); };
-  const tasksOn = k => S.tasks.filter(x => !x.dropped && x.due === k).sort((a, b) => !!a.done - !!b.done || a.priority - b.priority);
+  const tasksOn = k => calPref().noTasks ? [] : S.tasks.filter(x => !x.dropped && x.due === k).sort((a, b) => !!a.done - !!b.done || a.priority - b.priority);
   // One square per day: a filled dot per event (red when it's high importance), a hollow dot when tasks are due.
   function calCell(k, sel, act = "calPick") {
     const E = evOn(k), T = tasksOn(k).filter(x => !x.done).length;
@@ -1734,8 +1752,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     return `<button type="button" class="${k === today() ? "now " : ""}${[0, 6].includes(weekday(k)) ? "we" : ""}" data-act="${act}" data-id="${k}" aria-pressed="${k === sel}" aria-label="${fmtDay(k)}, ${say}">${parse(k).getDate()}<span class="cm" aria-hidden="true">${E.slice(0, 3).map(e => `<i class="${e.pr === 1 ? "hi" : ""}"></i>`).join("")}${T ? '<i class="tk"></i>' : ""}</span></button>`;
   }
   function monthGrid(ym, sel) {
-    let g = [1, 2, 3, 4, 5, 6, 0].map(i => `<span class="h" aria-hidden="true">${DAY_LETTERS[i]}</span>`).join("");
-    for (let i = 0; i < (weekday(ym + "-01") + 6) % 7; i++) g += "<span></span>";
+    let g = calHeads();
+    for (let k = calWeek(ym + "-01"); k < ym + "-01"; k = addDays(k, 1)) g += "<span></span>";
     for (let k = ym + "-01"; k.slice(0, 7) === ym; k = addDays(k, 1)) g += calCell(k, sel);
     return `<div class="mcal">${g}</div>`;
   }
@@ -1745,22 +1763,52 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     h += E.length || T.length ? `<div class="list">${E.map(e => evRow(e, k)).join("")}${T.map(x => taskRow(x, { noWhen: true })).join("")}</div>` : `<div class="list"><div class="empty">Nothing on this day yet.</div></div>`;
     return h + `<form class="add" data-form="eventquick"><div style="display:flex;gap:8px"><label for="eq" style="flex:1"><span class="sr" hidden>Add an event on ${fmtDay(k)}</span><input id="eq" name="q" placeholder="Dinner 7pm 2h with Sam" maxlength="200" autocomplete="off" enterkeyhint="done" data-evparse></label><button class="btn" type="submit" aria-label="Add event">Add</button></div><div class="parse" id="eq-parse" style="margin-top:8px" aria-live="polite"></div></form>`;
   }
+  const calSetBtn = `<div class="btns add"><button type="button" class="mini muted" data-act="goCalSet">Calendar settings</button></div>`;
+  // Week plan: one block per day. Tap a date to add an event on it.
+  function weekPlan() {
+    const w = calWeek(calDay()), t = today(); let n = 0, m = 0, rows = "";
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(w, i), E = evOn(k), T = tasksOn(k), f = E.filter(e => e.day === k || i === 0);
+      n += f.length; m += f.reduce((a, e) => a + (e.mins || 0), 0);
+      rows += `<div class="wday${k < t ? " past" : ""}"><button type="button" class="wdate" data-act="calAdd" data-id="${k}" aria-label="Add an event on ${fmtDay(k)}"><small>${parse(k).toLocaleDateString(undefined, { weekday: "short" })}</small><b class="${k === t ? "now" : ""}">${parse(k).getDate()}</b></button><div class="wit">${E.map(e => evRow(e, k)).join("")}${T.map(x => taskRow(x, { noWhen: true })).join("")}${E.length || T.length ? "" : '<p class="hint">Free</p>'}</div></div>`;
+    }
+    return `<div class="card mcard"><div class="mhead"><div><b class="kv">${shortDay(w)} – ${shortDay(addDays(w, 6))}</b><span class="hint">${n ? `${n} event${n === 1 ? "" : "s"}${m ? ` · ${durTxt(m)} planned` : ""}` : "No events yet"}</span></div><button type="button" class="mini mnav" data-act="calPick" data-id="${addDays(w, -7)}" aria-label="Previous week">‹</button><button type="button" class="mini mnav" data-act="calPick" data-id="${addDays(w, 7)}" aria-label="Next week">›</button></div>${w === calWeek(t) ? "" : `<div><button type="button" class="mini" style="padding-left:0" data-act="calPick" data-id="${t}">Back to this week</button></div>`}</div>
+      <div class="list wplan">${rows}</div><p class="tip">Tap a date to add an event on that day.</p>`;
+  }
+  // On Today: this replaces the day strip. A week that opens into the month.
+  function todayCal() {
+    const sel = calDay(), t = today(), ym = calMonthOf(), w = calWeek(sel), open = !!ui.calOpen;
+    const go = n => open ? `data-act="calMove" data-id="${monthShift(ym, n)}" aria-label="${n < 0 ? "Previous" : "Next"} month"` : `data-act="calPick" data-id="${addDays(sel, 7 * n)}" aria-label="${n < 0 ? "Previous" : "Next"} week"`;
+    return `<div class="card mcard"><div class="mhead"><div><button type="button" class="mini mopen" data-act="calOpen" aria-expanded="${open}">${parse(ym + "-01").toLocaleDateString(undefined, { month: "long" })} ${open ? "⌃" : "›"}</button></div>${sel !== t || ym !== t.slice(0, 7) ? `<button type="button" class="mini" data-act="calPick" data-id="${t}">Today</button>` : ""}<button type="button" class="mini mnav" ${go(-1)}>‹</button><button type="button" class="mini mnav" ${go(1)}>›</button></div>
+      ${open ? monthGrid(ym, sel) : `<div class="mcal">${calHeads()}${[0, 1, 2, 3, 4, 5, 6].map(i => calCell(addDays(w, i), sel)).join("")}</div>`}</div>`;
+  }
+  function calSettings() {
+    const c = calPref(), row = (name, label, cur, opts) => `<div class="pickrow"><span class="hint" id="cs-${name}">${label}</span><div class="pills" role="radiogroup" aria-labelledby="cs-${name}">${opts.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === cur}" data-act="calSet" data-name="${name}" data-id="${k}">${n}</button>`).join("")}</div></div>`;
+    const lay = calLay();
+    return `<h2 id="calset">Calendar</h2><div class="card">${row("lay", "Layout", lay, LAYS)}
+      <p class="hint">${lay === "month" ? "A month grid under Tasks, with the day you tap below it." : lay === "week" ? "Seven days in a list under Tasks." : "A week on Today that opens into the month. The Calendar tab under Tasks is hidden."}</p>
+      ${row("sun", "Week starts on", c.sun ? "1" : "", [["", "Monday"], ["1", "Sunday"]])}
+      ${row("noTasks", "Show in the calendar", c.noTasks ? "1" : "", [["", "Events and tasks"], ["1", "Events only"]])}
+      <label for="cs-remind">Reminder for new events<select id="cs-remind"><option value="">None</option>${REMINDS.map(([k, n]) => `<option value="${k}" ${k === calRemind().remind ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <p class="hint">These settings are for this phone only. Events you've already added don't change.</p></div>`;
+  }
   function renderCal() {
+    if (calLay() === "week") return weekPlan() + confirmBox() + calSetBtn;
     const ym = calMonthOf(), sel = calDay(), t = today();
     const M = evList().filter(e => e.day <= ym + "-31" && evEnd(e) >= ym + "-01"), mins = M.reduce((n, e) => n + (e.day.slice(0, 7) === ym && e.mins || 0), 0);
     const title = parse(ym + "-01").toLocaleDateString(undefined, { month: "long", ...(ym.slice(0, 4) === t.slice(0, 4) ? {} : { year: "numeric" }) });
     let h = `<div class="card mcard"><div class="mhead"><div><b class="kv">${title}</b><span class="hint">${M.length ? `${M.length} event${M.length === 1 ? "" : "s"}${mins ? ` · ${durTxt(mins)} planned` : ""}` : "No events yet"}</span></div>
       ${ym !== t.slice(0, 7) || sel !== t ? `<button type="button" class="mini" data-act="calPick" data-id="${t}">Today</button>` : ""}<button type="button" class="mini mnav" data-act="calMove" data-id="${monthShift(ym, -1)}" aria-label="Previous month">‹</button><button type="button" class="mini mnav" data-act="calMove" data-id="${monthShift(ym, 1)}" aria-label="Next month">›</button></div>
-      ${monthGrid(ym, sel)}<p class="mkey" aria-hidden="true"><span><i></i>Event</span><span><i class="hi"></i>High importance</span><span><i class="tk"></i>Task due</span></p></div>`;
+      ${monthGrid(ym, sel)}<p class="mkey" aria-hidden="true"><span><i></i>Event</span><span><i class="hi"></i>High importance</span>${calPref().noTasks ? "" : '<span><i class="tk"></i>Task due</span>'}</p></div>`;
     h += dayPanel(sel) + confirmBox();
     const nx = evNext(sel > t ? sel : t, 5);
     if (nx.length) h += `<h2>Coming up</h2><div class="list">${nx.map(e => evRow(e, e.day, { date: true })).join("")}</div>`;
-    return h;
+    return h + calSetBtn;
   }
 
   function eventForm(e) {
     const d = ui.draft || {}, isNew = !e;
-    e = e || { title: "", day: tab === "tasks" && uiPrefs.tv === "cal" ? calDay() : viewDay(), pr: 2, ...(d.ev || {}) };
+    e = e || { title: "", day: calLay() === "today" ? calDay() : tab === "tasks" && uiPrefs.tv === "cal" ? calDay() : viewDay(), pr: 2, ...calRemind(), ...(d.ev || {}) };
     const len = e.days ? "d" + e.days : e.mins ? "m" + e.mins : "";
     const lens = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720].map(n => ["m" + n, durTxt(n)]).concat([2, 3, 4, 5, 6, 7, 10, 14].map(n => ["d" + n, `${n} days`]));
     if (len && !lens.some(([k]) => k === len)) lens.unshift([len, e.days ? `${e.days} days` : durTxt(e.mins)]);
@@ -1810,8 +1858,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
 
   const TV_KEYS = ["cal", "shop", "crave", "pack"];
   function renderTasks() {
-    const tv = TV_KEYS.includes(uiPrefs.tv) ? uiPrefs.tv : "todo";
-    const seg = `<div class="seg tvseg" role="group" aria-label="To do, calendar, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ["cal", "Calendar"], ["shop", "Shop"], ["crave", "Cravings"], ["pack", "Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
+    const onToday = calLay() === "today", tv = TV_KEYS.includes(uiPrefs.tv) && !(onToday && uiPrefs.tv === "cal") ? uiPrefs.tv : "todo";
+    const seg = `<div class="seg tvseg" role="group" aria-label="To do, calendar, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ...(onToday ? [] : [["cal", "Calendar"]]), ["shop", "Shop"], ["crave", "Cravings"], ["pack", "Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
     return seg + (tv === "cal" ? renderCal() : tv === "shop" ? renderShop() : tv === "crave" ? renderCrave() : tv === "pack" ? renderPack() : renderTodo());
   }
   function renderTodo() {
@@ -1836,7 +1884,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     const t = today();
     let opened = 0; for (let i = 0; i < 7; i++) if (S.opens?.[addDays(t, -i)]) opened++;
     const fbList = FB.list.length ? `<div class="list">${FB.list.map(f => `<div class="row"><div class="main"><div class="title">${esc(f.text)}</div><div class="sub"><span class="chip ${f.kind === "bug" ? "warn" : ""}">${f.kind === "bug" ? "Bug" : "Idea"}</span><span>${esc(f.day || "")}</span>${f.status ? `<span class="chip">${esc(f.status)}</span>` : "<span>Waiting for Claude</span>"}</div></div></div>`).join("")}</div>` : `<div class="list"><div class="empty">Your reports live on GitHub: <a href="${ISSUES}" style="color: var(--accent-text)">see all reports</a>. Claude marks each one when it's fixed.</div></div>`;
-    return `${checkCard()}<h2>How often you open Ascend</h2><div class="card"><p class="hint" style="color:var(--ink)">You opened Ascend on <b>${opened} of the last 7 days</b>${S.trialStart ? ` (counting since ${fmtDay(S.trialStart)})` : ""}.</p><p class="hint">This counts days you opened the app, to check whether it fits your routine. It stays in your data and isn't sent anywhere else.</p></div>
+    return `${calSettings()}${checkCard()}<h2>How often you open Ascend</h2><div class="card"><p class="hint" style="color:var(--ink)">You opened Ascend on <b>${opened} of the last 7 days</b>${S.trialStart ? ` (counting since ${fmtDay(S.trialStart)})` : ""}.</p><p class="hint">This counts days you opened the app, to check whether it fits your routine. It stays in your data and isn't sent anywhere else.</p></div>
     <h2>Your reports <small>${FB.list.length}</small></h2>${fbList}
     <div class="btns add"><button type="button" class="btn ghost" data-act="openReport">Report a bug or idea</button></div>
     <h2>Your data</h2><div class="card">
@@ -2825,7 +2873,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     if (craving) { document.getElementById("eyebrow").textContent = "Day by day"; document.getElementById("heading").textContent = "Cravings"; }
     const packing = tab === "tasks" && uiPrefs.tv === "pack";
     if (packing) { document.getElementById("eyebrow").textContent = "Trips and outings"; document.getElementById("heading").textContent = "Packing"; }
-    const caling = tab === "tasks" && uiPrefs.tv === "cal";
+    const caling = tab === "tasks" && uiPrefs.tv === "cal" && calLay() !== "today";
     if (caling) { document.getElementById("eyebrow").textContent = "Events and tasks"; document.getElementById("heading").textContent = "Calendar"; }
     const fab = document.getElementById("fab");
     const wishing = shopping && ui.shopView === "wish";
@@ -2906,8 +2954,12 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
 
   const actions = {
     tasksView(id) { uiPrefs.tv = TV_KEYS.includes(id) ? id : "todo"; saveUiPrefs(); ui.confirm = null; window.scrollTo(0, 0); },
-    goCal(id) { tab = "tasks"; uiPrefs.tv = "cal"; saveUiPrefs(); ui.cd = id; ui.cm = null; window.scrollTo(0, 0); },
-    calPick(id) { ui.cd = id; ui.cm = null; },
+    goCal(id) { if (calLay() !== "today") { tab = "tasks"; uiPrefs.tv = "cal"; saveUiPrefs(); } calShow(id); window.scrollTo(0, 0); },
+    calPick(id) { calShow(id); },
+    calOpen() { ui.calOpen = !ui.calOpen; ui.cm = null; },
+    calAdd(id) { ui.draft = { ev: { day: id } }; ui.form = "event"; },
+    calSet(v, el) { const c = { ...calPref() }, k = el.dataset.name; if (v) c[k] = k === "lay" ? v : true; else delete c[k]; uiPrefs.cal = c; saveUiPrefs(); ui.cd = ui.cm = ui.day = null; ui.calOpen = false; },
+    async goCalSet() { tab = "more"; ui.form = null; ui.confirm = null; render(); document.getElementById("calset").scrollIntoView(); window.scrollBy(0, -96); },
     calMove(ym) { ui.cm = ym; },
     evSeen(id) { const e = evById(id); if (!e) return; uiPrefs.evSeen = [...(uiPrefs.evSeen || []).slice(-49), remindKey(e)]; saveUiPrefs(); },
     evDel(id) { const L = evList(), n = L.findIndex(x => x.id === id); if (n < 0) return; const [e] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(e.title)}`, () => { evs().list.splice(n, 0, e); save(); }); },
@@ -3022,7 +3074,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     pickColor(id, el) { pickIn(el.closest("form"), "color", id, el); return Promise.resolve(); },
     pickEmoji(id, el) { pickIn(el.closest("form"), "emoji", id, el); return Promise.resolve(); },
     cycleDay(id, el) { setLog(id, el.dataset.day, v => v === "done" ? "rest" : v === "rest" ? null : "done"); },
-    pickDay(_, el) { ui.day = el.dataset.day === today() ? null : el.dataset.day; },
+    pickDay(_, el) { ui.cd = null; ui.day = el.dataset.day === today() ? null : el.dataset.day; },
     openHabit(id) { tab = "habits"; ui.detail = id; ui.form = null; ui.confirm = null; ui.calMonth = null; window.scrollTo(0, 0); },
     closeHabit() { ui.detail = null; ui.form = null; ui.confirm = null; },
     calMonth(ym) { ui.calMonth = ym; },
@@ -3157,7 +3209,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
 
   document.addEventListener("click", async e => {
     const tb = e.target.closest("nav.tabs button");
-    if (tb) { tab = tb.dataset.tab; ui.form = null; ui.draft = null; ui.confirm = null; ui.detail = null; ui.day = null; render(); window.scrollTo(0, 0); return; }
+    if (tb) { tab = tb.dataset.tab; ui.form = null; ui.draft = null; ui.confirm = null; ui.detail = null; ui.day = null; ui.cd = ui.cm = null; render(); window.scrollTo(0, 0); return; }
     const el = e.target.closest("[data-act]");
     if (!el || !actions[el.dataset.act]) return;
     e.preventDefault();
@@ -3238,9 +3290,9 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     }
     if (kind === "eventquick") {
       const raw = String(fd.get("q") || "").trim(); if (!raw) return;
-      const e = { id: uid(), ...parseEvent(raw, calDay()) }, was = ui.cd;
-      evs().list.push(e); S.started = true; ui.cd = e.day; ui.cm = null; save(); render();
-      toast(`Added ${esc(e.title)} on ${fmtDay(e.day)}`, () => { S.events.list = evList().filter(x => x !== e); ui.cd = was; save(); });
+      const e = { id: uid(), ...calRemind(), ...parseEvent(raw, calDay()) }, was = calDay();
+      evs().list.push(e); S.started = true; calShow(e.day); save(); render();
+      toast(`Added ${esc(e.title)} on ${fmtDay(e.day)}`, () => { S.events.list = evList().filter(x => x !== e); calShow(was); save(); });
       return;
     }
     if (kind === "event") {
@@ -3258,7 +3310,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       const hadRemind = old ? old.remind : undefined;
       if (rm === "") delete e.remind; else e.remind = Number(rm);
       if (!old) evs().list.push(e);
-      S.started = true; ui.draft = null; if (tab === "tasks") { ui.cd = day; ui.cm = null; }
+      S.started = true; ui.draft = null; if (tab === "tasks" || calLay() === "today") calShow(day);
       // A new reminder leads straight to the calendar step, because Ascend can't alert you while it's closed.
       ui.form = pressed === "tocal" || e.remind != null && e.remind !== hadRemind && !evOver(e) ? "evcal:" + e.id : null;
       save(); render();
@@ -3445,6 +3497,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   document.addEventListener("change", e => {
     if (e.target.matches(".duepick")) { setDue(e.target.form, e.target.value); return; }
     if (e.target.matches(".msdue")) { const v = e.target.value, pill = e.target.closest("label.pill"); pill.classList.toggle("on", !!v); pill.querySelector("span").textContent = v ? shortDay(v) : "Date"; return; }
+    if (e.target.id === "cs-remind") { const c = { ...calPref() }; if (e.target.value === "") delete c.remind; else c.remind = Number(e.target.value); uiPrefs.cal = c; saveUiPrefs(); return; }
     if (e.target.id === "wi-ph") { wishPick(e.target); return; }
     if (e.target.id === "wishfile") { const file = e.target.files?.[0]; e.target.value = ""; if (file) wishLoadFile(file); return; }
     if (e.target.id !== "impf" || !e.target.files?.[0]) return;
