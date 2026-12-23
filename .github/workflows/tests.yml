@@ -43,6 +43,8 @@ jobs:
         run: node tests/stock-flow.js
       - name: Wishlist
         run: node tests/wishlist.js "$RUNNER_TEMP/old.html"
+      - name: Wishlist photos and item page
+        run: node tests/wish-photos.js "$RUNNER_TEMP/old.html"
       - name: Packing lists
         run: node tests/packing.js "$RUNNER_TEMP/old.html"
       - name: Task pickers, goal steps, Goals tab
