@@ -202,19 +202,46 @@ button.rowmain { flex: 1; min-width: 0; font: inherit; color: inherit; text-alig
 .wsplit { display: none; }
 .wsum .legend { flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 .legend .must, .legend .want, .legend .someday { display: none; }
-.wgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; margin-top: 12px; }
-.wtile { position: relative; height: 136px; border-radius: var(--radius); overflow: hidden; background: var(--surface) !important; border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--ink); }
-.wtile.u1 { grid-column: span 2; height: 136px; } .wtile.u3 { height: 136px; }
-.wopen { position: absolute; inset: 0; width: 100%; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
-.wph { display: none; }
-
-.wprice { position: absolute; top: 16px; left: 16px; font-weight: 600; font-size: 17px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
-.wov { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 16px 12px; display: grid; gap: 4px; justify-items: start; }
-.wov b { font-size: 17px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } 
-.wov small { font-size: 13px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wurg { font-size: 13px; font-weight: 400; color: var(--muted); } .wurg.must { color: var(--ink); font-weight: 600; }
-.wtick { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--muted) 60%, var(--line)); background: var(--surface); display: grid; place-items: center; cursor: pointer; }
-.wtick svg { width: 20px; height: 20px; stroke: var(--muted); opacity: .6; }
+/* Photo wall: tiles are placed by wishMount() so they can glide when the order changes. */
+:root { --glide: cubic-bezier(.22, 1, .36, 1); --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1); }
+.wwall { position: relative; margin-top: 16px; }
+.wtile { position: absolute; left: 0; top: 0; width: calc(50% - 6px); }
+.wtile.gone { pointer-events: none; }
+.wopen { display: block; width: 100%; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.wopen:not(:disabled):active { transform: none; }
+.wphoto { display: grid; place-items: center; position: relative; width: 100%; border-radius: var(--radius); overflow: hidden; background: var(--tint); font-size: 13px; color: var(--muted); text-align: center; }
+.wphoto.none { height: 104px; }
+.wphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wcap { display: grid; gap: 4px; padding: 8px 4px 12px; }
+.wcap b { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.wprice { font-variant-numeric: tabular-nums; }
+.wcap small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wcap small .must { color: var(--ink); font-weight: 600; }
+.wtick { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.wtick span { width: 32px; height: 32px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+.wtick svg { width: 16px; height: 16px; stroke: var(--muted); }
+.wtick.on span { background: var(--accent); border-color: var(--accent); } .wtick.on svg { stroke: var(--accent-ink); }
+.segpill { position: absolute; left: 0; top: 0; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.seg.sliding { position: relative; } .seg.sliding button { position: relative; z-index: 1; } .seg.sliding button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.wfile { margin-top: 24px; } .wfile .btns { margin-top: 8px; } .wfile label.btn { display: inline-flex; align-items: center; }
+.wpick { display: flex; align-items: center; gap: 12px; } .wpick .wphoto { flex: none; width: 72px; height: 72px; }
+.wpick .mini { display: inline-flex; align-items: center; min-height: 44px; }
+.filein { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+label:has(> .filein) { position: relative; cursor: pointer; } label:has(> .filein:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* Item page: the tapped photo grows into it, and it follows your finger when you pull it down. Sits under the sheet (40) and toast (20). */
+#wbg { position: fixed; inset: 0; z-index: 17; background: var(--bg); opacity: 0; pointer-events: none; }
+#wv { position: fixed; inset: 0; z-index: 18; overflow: auto; overscroll-behavior: none; }
+html.wish-open, html.wish-open body { overflow: hidden; }
+#wvpage { max-width: 560px; min-height: 100%; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); touch-action: pan-y; }
+#wvgrab { display: grid; place-items: center; width: 100%; height: 44px; border: 0; background: none; cursor: pointer; } #wvgrab i { width: 40px; height: 4px; border-radius: 4px; background: var(--muted); }
+#wvhero { margin: 0 auto; transform-origin: 0 0; }
+#wvbody > * { margin: 16px 0 0; } #wvbody h2 { display: block; margin: 0; overflow-wrap: anywhere; } #wvbody .hint { margin: 4px 0 0; overflow-wrap: anywhere; }
+#wvbody .wbtns { display: flex; gap: 8px; } #wvbody .wbtns > * { flex: 1; min-height: 52px; display: grid; place-items: center; text-decoration: none; }
+#wvbody .btn.soft { background: var(--tint); color: var(--accent-text); border-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .wtile { transition: transform .65s var(--glide) var(--wd, 0s), opacity .3s var(--wd, 0s); }
+  .wtile .win { transition: transform .45s var(--spring); } .wtile:has(.wopen:active) .win { transform: scale(.965); transition: transform .12s ease-out; }
+  .wtick span { transition: background .2s, transform .45s var(--spring); } .wtick.on span { transform: scale(1.15); }
+}
 .wempty { margin-top: 16px; padding: 24px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; display: grid; justify-items: center; gap: 8px; }
 .wempty h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; } .wempty .hint { max-width: 34ch; }
 .wghost { display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 26px; gap: 8px; margin-bottom: 4px; }
@@ -448,6 +475,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
 </div>
 
 <button type="button" class="fab" id="fab" data-act="openForm" data-form="add" aria-label="Add a task, habit or goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="wbg"></div>
+<div id="wv" role="dialog" aria-modal="true" aria-label="Wish" hidden><div id="wvpage"><button type="button" id="wvgrab" data-act="wvClose" aria-label="Close"><i></i></button><div id="wvhero" class="wphoto" hidden></div><div id="wvbody"></div></div></div>
 <div id="sheet"></div>
 <nav class="tabs" aria-label="Sections">
   <div class="in">
@@ -476,7 +505,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.16.0-web";
+  const VERSION = "v1.17.0-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -546,6 +575,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   }
   const craveCount = d => d && d.cravings ? d.cravings.list.length : 0;
 
+  const PHOTO_ID = { test: v => typeof v === "string" && /^[a-z0-9_-]{1,40}$/i.test(v) };
   // Wishlist (optional, from v1.13). Same rules again: cleaned in place, newer fields kept,
   // a bad entry is dropped and never a reason to reject the whole file. Prices are whole cents (SGD).
   function cleanWish(w) {
@@ -567,6 +597,9 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       if (!i.got) delete i.paid;
       if ("link" in i && !(typeof i.link === "string" && i.link.length <= 500 && /^https?:\/\/\S+$/i.test(i.link))) delete i.link;
       if ("note" in i && !(typeof i.note === "string" && i.note.length <= 140)) delete i.note;
+      // photo (from v1.17) is only the id of a picture kept in this phone's photo store; pr is its height divided by its width.
+      if ("photo" in i && !PHOTO_ID.test(i.photo)) delete i.photo;
+      if ("pr" in i && !(i.photo && typeof i.pr === "number" && i.pr >= .1 && i.pr <= 10)) delete i.pr;
     }
     return w;
   }
@@ -1587,7 +1620,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     <h2>Your reports <small>${FB.list.length}</small></h2>${fbList}
     <div class="btns add"><button type="button" class="btn ghost" data-act="openReport">Report a bug or idea</button></div>
     <h2>Your data</h2><div class="card">
-      <p class="hint">Status: <b>${saveErr ? "Last change NOT saved" : esc(syncEl.textContent)}</b>. ${ghOn() ? `Your data is on this phone and synced to <b>${esc(gh.repo)}</b> on GitHub, so Ascend works with no signal too.` : "Your data is stored only on this phone, in this Home Screen app, so Ascend works with no signal too."} Export now and then and keep the copy in Notes, so you can restore it if anything goes wrong.</p>
+      <p class="hint">Status: <b>${saveErr ? "Last change NOT saved" : esc(syncEl.textContent)}</b>. ${ghOn() ? `Your data is on this phone and synced to <b>${esc(gh.repo)}</b> on GitHub, so Ascend works with no signal too.` : "Your data is stored only on this phone, in this Home Screen app, so Ascend works with no signal too."} Export now and then and keep the copy in Notes, so you can restore it if anything goes wrong.${S.wish?.items.some(i => i.photo) ? " Wishlist photos aren't in the export: use Save a copy with photos at the bottom of your Wishlist." : ""}</p>
       <div class="btns"><button type="button" class="btn primary" data-act="showExport">${ui.exportShown ? "Hide export" : "Export data"}</button></div>
       ${ui.exportShown ? `<textarea id="exp" readonly aria-label="Exported data">${esc(json)}</textarea><div class="btns"><button type="button" class="btn" data-act="copyExport">Copy</button><button type="button" class="btn ghost" data-act="saveExport">Save as file</button></div>` : ""}
       ${ui.msg ? `<p class="hint">${esc(ui.msg)}</p>` : ""}
@@ -1656,6 +1689,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     sheetKey = b.key;
     box.innerHTML = `<div class="sheet-wrap"><button type="button" class="sheet-bg" data-act="${ui.confirm ? "confirmNo" : "closeForm"}" aria-label="Close"></button><div class="sheet" role="dialog" aria-modal="true" aria-label="${b.label}"><div class="grab"></div>${b.html}</div></div>`;
     document.documentElement.classList.add("sheet-open");
+    fillPhotos(box);
     const first = box.querySelector(ui.confirm ? ".btn" : "form[data-autofocus] input:not([type=hidden])");
     if (first && (ui.confirm || !ui.form.includes(":"))) first.focus({ preventScroll: true });
   }
@@ -1988,12 +2022,14 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     name = name.replace(/\s+/g, " ").trim().slice(0, 80);
     return name ? { name, price, urg } : null;
   }
+  const wPrice = c => money(c).replace(/\.00$/, "");
+  // Very wide or very tall pictures are cropped a little, the same way in the wall and on the item page.
+  const wRatio = i => Math.max(.5, Math.min(1.8, i.pr || 1));
   function wishTile(i) {
-    const [un, uk] = WISH_URG[i.urg] || WISH_URG[2], sub = [i.note, i.link && wHost(i.link)].filter(Boolean)[0] || "";
-    return `<div class="wtile u${i.urg}"><button type="button" class="wopen" data-act="openForm" data-form="wish:${i.id}" aria-label="Edit ${esc(i.name)}"><span class="wph" aria-hidden="true">${esc(i.name.split(/\s+/).slice(0, 2).join(" "))}</span>
-      ${i.price != null ? `<span class="wprice">${money(i.price).replace(/\.00$/, "")}</span>` : ""}
-      <span class="wov"><span class="wurg ${uk}">${un}</span><b>${esc(i.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>
-      <button type="button" class="wtick" data-act="wishGot" data-id="${i.id}" aria-label="Got ${esc(i.name)}">${ICON_CHECK}</button></div>`;
+    const [un, uk] = WISH_URG[i.urg] || WISH_URG[2], sub = i.note || (i.link && wHost(i.link)) || "";
+    return `<div class="wtile" data-id="${i.id}"><div class="win"><button type="button" class="wopen" data-act="wvOpen" data-id="${i.id}">${i.photo ? `<span class="wphoto" data-photo="${i.photo}" style="aspect-ratio:1/${wRatio(i)}"></span>` : `<span class="wphoto none">No photo yet</span>`}
+      <span class="wcap"><b>${esc(i.name)}</b><span class="wprice">${i.price != null ? wPrice(i.price) : "No price yet"}</span><small><span class="${uk}">${un}</span>${sub ? ` · ${esc(sub)}` : ""}</small></span></button>
+      <button type="button" class="wtick" data-act="wishGot" data-id="${i.id}" aria-label="Got ${esc(i.name)}"><span>${ICON_CHECK}</span></button></div></div>`;
   }
   function shopWish() {
     const all = S.wish?.items || [], open = all.filter(i => !i.got), got = all.filter(i => i.got);
@@ -2005,20 +2041,294 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     if (!open.length) {
       h += `<div class="wempty"><div class="wghost" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h3>Start your wishlist</h3><p class="hint">Add things you want to buy one day, with a price and how much you need it. Put ! after it for a must have, like "running shoes $160 !".</p></div>`;
     } else {
-      h += `<div class="wsum"><p><span class="eyebrow" style="display:block">${open.length} item${open.length === 1 ? "" : "s"} on your list</span><span class="big">${about(total)}</span> <span class="hint" style="display:inline">to go</span></p>`;
+      h += `<div class="wsum"><p><span class="eyebrow" style="display:block">${open.length} item${open.length === 1 ? "" : "s"} on your list</span><span class="big" id="wtot" data-c="${total}">${about(total)}</span> <span class="hint" style="display:inline">to go</span></p>`;
       if (total) h += `<div class="wsplit" aria-hidden="true">${[1, 2, 3].map(u => sum(u) ? `<i class="${WISH_URG[u][1]}" style="width:${sum(u) / total * 100}%"></i>` : "").join("")}</div>`;
       h += `<div class="legend">${[1, 2, 3].filter(u => open.some(i => i.urg === u)).map(u => `<span><i class="${WISH_URG[u][1]}"></i>${WISH_URG[u][0]} ${about(sum(u))}</span>`).join("")}</div></div>`;
       if (open.some(i => i.price == null)) h += `<p class="hint" style="margin-top:8px">${open.filter(i => i.price == null).length} without a price yet, so the total is a bit low.</p>`;
       h += `<div class="seg" role="group" aria-label="Sort wishlist">${[["urg", "Urgency"], ["price", "Price"], ["new", "Newest"]].map(([k, n]) => `<button type="button" data-act="wishSort" data-id="${k}" aria-pressed="${sort === k}">${n}</button>`).join("")}</div>`;
-      h += `<div class="wgrid">${list.map(wishTile).join("")}</div>`;
+      h += `<div class="wwall" id="wwall">${list.map(wishTile).join("")}</div>`;
     }
     if (got.length) {
       const g = got.slice().sort((a, b) => b.got.localeCompare(a.got)), paid = got.reduce((a, i) => a + (i.paid ?? i.price ?? 0), 0);
       h += `<button type="button" class="fold" data-act="toggleWishGot" aria-expanded="${!!ui.wishGot}">Got them (${got.length}${paid ? `, ${about(paid)}` : ""}) ${ui.wishGot ? "⌃" : "›"}</button>`;
       if (ui.wishGot) h += `<div class="list">${g.map(i => `<div class="row slim" style="padding-left:16px"><button type="button" class="rowmain" data-act="openForm" data-form="wish:${i.id}"><span class="main"><span class="title" style="display:block">${esc(i.name)}</span><span class="sub"><span>Got ${fmtDay(i.got)}</span>${(i.paid ?? i.price) != null ? `<span>${money(i.paid ?? i.price)}</span>` : ""}</span></span></button><button type="button" class="mini" data-act="wishBack" data-id="${i.id}">Put back</button></div>`).join("")}</div>`;
     }
-    return h;
+    return h + `<div class="wfile"><p class="hint">Photos stay on this phone. They aren't in Export data or GitHub sync, so save a copy here now and then.</p><div class="btns">${all.length ? `<button type="button" class="btn" data-act="wishSave">Save a copy with photos</button>` : ""}<label class="btn">Add from a file<input type="file" class="filein" id="wishfile" accept=".json,application/json,text/plain"></label></div></div>`;
   }
+  // ---------- Wishlist photos ----------
+  // Pictures live in IndexedDB on this phone, never in localStorage, exports, backups or ascend.json, which are all
+  // copied often and small. A wish only holds the picture's id. A picture is stored before anything points at it, and
+  // is removed only when no saved data and no automatic backup mentions it, so Undo and restoring a backup still work.
+  const PDB = "ascend-photos";
+  let pdb = null;
+  function photoDb() {
+    return pdb ||= new Promise((res, rej) => {
+      const q = indexedDB.open(PDB, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("photos", { keyPath: "id" });
+      q.onsuccess = () => { q.result.onclose = q.result.onversionchange = () => { q.result.close(); pdb = null; }; res(q.result); };
+      q.onerror = () => rej(q.error); q.onblocked = () => rej(new Error("blocked"));
+    }).catch(e => { pdb = null; throw e; });
+  }
+  async function photoTx(mode, run) {
+    const db = await photoDb();
+    return new Promise((res, rej) => { const t = db.transaction("photos", mode), r = run(t.objectStore("photos")); t.oncomplete = () => res(r.result); t.onerror = t.onabort = () => rej(t.error); });
+  }
+  const photoGet = id => photoTx("readonly", st => st.get(id));
+  async function photoPut(id, { blob }) {
+    const buf = await blob.arrayBuffer();   // plain bytes: Safari has lost stored Blobs before
+    await photoTx("readwrite", st => st.put({ id, type: blob.type, buf, at: Date.now() }));
+    photoUrls.set(id, Promise.resolve(URL.createObjectURL(blob)));
+    navigator.storage?.persist?.().catch(() => {});
+  }
+  const photoUrls = new Map();   // id -> promise of an address for <img>, or null when it isn't on this phone
+  function photoUrl(id) {
+    if (!photoUrls.has(id)) photoUrls.set(id, photoGet(id).then(p => p ? URL.createObjectURL(new Blob([p.buf], { type: p.type })) : null).catch(() => { photoUrls.delete(id); return null; }));
+    return photoUrls.get(id);
+  }
+  function fillPhotos(root) {
+    root.querySelectorAll("[data-photo]").forEach(async box => {
+      const id = box.dataset.photo; if (box._shown === id) return; box._shown = id;
+      const url = await photoUrl(id); if (box.dataset.photo !== id) return;
+      if (!url) { box.textContent = "Photo isn't on this phone"; box._shown = null; return; }
+      const img = new Image(); img.alt = ""; img.src = url; box.replaceChildren(img);
+    });
+  }
+  // Photos from a phone are several MB. Keep a JPEG of at most 1200 px, about 100 to 300 KB.
+  async function shrinkPhoto(file, keepSmall) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const w = img.naturalWidth, h = img.naturalHeight; if (!w || !h) throw new Error("no size");
+      const pr = Math.max(.1, Math.min(10, Math.round(h / w * 1000) / 1000)), k = Math.min(1, 1200 / Math.max(w, h));
+      if (keepSmall && k === 1 && file.type === "image/jpeg" && file.size < 6e5) return { blob: file, pr };
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .82)); if (!blob) throw new Error("no picture");
+      return { blob, pr };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  // Choosing a picture in the form: shown straight away, stored when the form is saved.
+  async function wishPick(input) {
+    const file = input.files?.[0], f = input.form, box = f.querySelector(".wphoto"); input.value = ""; if (!file) return;
+    const was = f._photo, job = f._photo = shrinkPhoto(file);
+    try {
+      const p = await job; if (f._photo !== job) return;
+      const img = new Image(); img.alt = "Chosen photo"; img.src = URL.createObjectURL(p.blob);
+      box.removeAttribute("data-photo"); box.replaceChildren(img); f.querySelector('[data-act="wishNoPhoto"]').hidden = false;
+    } catch (e) { if (f._photo === job) f._photo = was; if (f.isConnected) toast("That picture couldn't be opened. Try another one."); }
+  }
+  async function wishSetPhoto(id, job) {
+    let p; try { p = await job; } catch (e) { return; }
+    const pid = uid();
+    try { await photoPut(pid, p); } catch (e) { toast("Saved, but this phone couldn't store the photo."); return; }
+    const i = wishItem(id); if (!i) return;
+    i.photo = pid; i.pr = p.pr; save(); render();
+  }
+  async function photoSweep() {
+    if (LOCKED !== null || !S) return;
+    const all = await photoTx("readonly", st => st.getAllKeys()); if (!all.length) return;
+    let text = JSON.stringify(S);
+    for (let n = 0; n < localStorage.length; n++) { const k = localStorage.key(n); if (k?.startsWith("ascend")) text += localStorage.getItem(k); }
+    for (const id of all) {
+      if (text.includes(id)) continue;
+      const p = await photoGet(id); if (!p || Date.now() - p.at < 7 * 864e5) continue;   // an age in ms, not a calendar day
+      await photoTx("readwrite", st => st.delete(id)); photoUrls.delete(id);
+    }
+  }
+
+  // A file with the wishes and their pictures: a backup, and the way to bring wishes in from elsewhere.
+  const b64 = buf => { const a = new Uint8Array(buf); let s = ""; for (let n = 0; n < a.length; n += 32768) s += String.fromCharCode(...a.subarray(n, n + 32768)); return btoa(s); };
+  async function wishSaveFile() {
+    const items = S.wish?.items || [], photos = {}; let missing = 0;
+    try {
+      for (const i of items) if (i.photo) { const p = await photoGet(i.photo); if (p) photos[i.photo] = { type: p.type, data: b64(p.buf) }; else missing++; }
+      downloadText(JSON.stringify({ type: "ascend-wishlist", v: 1, saved: today(), items, photos }), `ascend-wishlist-${today()}.json`);
+      toast(missing ? `Saved, but ${missing} photo${missing === 1 ? " isn't" : "s aren't"} on this phone.` : "Saved a copy with photos to your Downloads.");
+    } catch (e) { toast("Couldn't save the file."); }
+  }
+  // Only ever adds: new wishes, and details an existing wish is missing. It never replaces or removes anything.
+  async function wishLoadFile(file) {
+    let d; try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
+    const w = d?.type === "ascend-wishlist" && Array.isArray(d.items) ? cleanWish({ items: d.items }) : null;
+    if (!w || LOCKED !== null) { toast("That isn't an Ascend wishlist file."); return; }
+    const pics = d.photos && typeof d.photos === "object" ? d.photos : {}, ready = new Map(); let failed = 0;
+    for (const i of w.items) if (i.photo && !ready.has(i.photo)) {
+      try {
+        if (!(await photoGet(i.photo))) {
+          const src = Object.hasOwn(pics, i.photo) ? pics[i.photo] : null; if (!src) throw new Error("not in the file");
+          if (!/^image\/(jpeg|png|webp)$/.test(src.type)) throw new Error("type");
+          const p = await shrinkPhoto(new Blob([Uint8Array.from(atob(src.data), c => c.charCodeAt(0))], { type: src.type }), true);
+          await photoPut(i.photo, p); i.pr = p.pr;
+        }
+        ready.set(i.photo, i.pr);
+      } catch (e) { failed++; delete i.photo; delete i.pr; }
+    }
+    const mine = wl().items, added = [], filled = [];
+    for (const i of w.items) {
+      const old = mine.find(x => x.id === i.id) || mine.find(x => x.name.toLowerCase() === i.name.toLowerCase());
+      if (!old) { if (!PHOTO_ID.test(i.id)) i.id = uid(); mine.push(i); added.push(i); continue; }
+      const was = { ...old };
+      for (const k of ["price", "link", "note"]) if (old[k] == null && i[k] != null) old[k] = i[k];
+      if (!old.photo && i.photo) { old.photo = i.photo; if (i.pr) old.pr = i.pr; }
+      if (JSON.stringify(was) !== JSON.stringify(old)) filled.push([old, was]);
+    }
+    if (added.length || filled.length) { S.started = true; save(); }
+    render();
+    const n = (k, one) => `${k} wish${k === 1 ? "" : "es"}${one}`;
+    const msg = [added.length && `Added ${n(added.length, "")}`, filled.length && `${added.length ? "filled in" : "Filled in"} ${n(filled.length, "")}`].filter(Boolean).join(", ") || "Everything in that file is already here";
+    toast(msg + (failed ? `. ${failed} photo${failed === 1 ? "" : "s"} couldn't be added` : ""), added.length || filled.length ? () => {
+      S.wish.items = S.wish.items.filter(x => !added.some(a => a.id === x.id));
+      for (const [o, was] of filled) { const x = wishItem(o.id); if (x) { for (const k of ["price", "link", "note", "photo", "pr"]) if (!(k in was)) delete x[k]; } }
+      save();
+    } : null);
+  }
+
+  // ---------- Wishlist motion ----------
+  // The page is redrawn as a whole, so the wall remembers where each tile was and glides it to its new place.
+  const wCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, GLIDE = "cubic-bezier(.22,1,.36,1)";
+  const SLIDERS = '.seg[aria-label="Shopping view"], .seg[aria-label="Sort wishlist"]';
+  const segSpot = s => { const b = s.querySelector('[aria-pressed="true"]'); return b && { id: b.dataset.id, x: b.offsetLeft - s.offsetLeft, y: b.offsetTop - s.offsetTop, w: b.offsetWidth, h: b.offsetHeight }; };
+  function wishBefore() {
+    const out = { segs: {}, tiles: null, total: null, h: 0 };
+    view.querySelectorAll(SLIDERS).forEach(s => { out.segs[s.getAttribute("aria-label")] = s._spot; });
+    const wall = document.getElementById("wwall"); if (!wall) return out;
+    out.tiles = new Map(); out.h = wall.offsetHeight; out.total = Number(document.getElementById("wtot")?.dataset.now ?? NaN);
+    for (const el of wall.querySelectorAll(".wtile:not(.gone)")) { const m = new DOMMatrixReadOnly(getComputedStyle(el).transform); out.tiles.set(el.dataset.id, { el, x: m.m41, y: m.m42 }); }
+    return out;
+  }
+  function wishPlace(wall) {
+    const w = (wall.clientWidth - 12) / 2, H = [0, 0], at = new Map();
+    for (const el of wall.querySelectorAll(".wtile:not(.gone)")) { const c = H[1] < H[0] - 1 ? 1 : 0; at.set(el, [c * (w + 12), H[c]]); H[c] += el.offsetHeight + 8; }
+    return { at, h: Math.max(...H) };
+  }
+  const wMove = (el, x, y) => { el.style.transform = `translate(${x}px, ${y}px)`; };
+  function wishAfter(b) {
+    const calm = wCalm();
+    view.querySelectorAll(SLIDERS).forEach(s => {
+      const now = s._spot = segSpot(s), was = b.segs[s.getAttribute("aria-label")]; if (!now || !was || was.id === now.id || calm) return;
+      const i = document.createElement("i"); i.className = "segpill"; i.style.height = now.h + "px"; s.classList.add("sliding"); s.prepend(i);
+      // The seg is positioned while sliding, so offsets are measured from its own box.
+      i.animate([{ transform: `translate(${was.x}px, ${was.y}px)`, width: was.w + "px" }, { transform: `translate(${now.x}px, ${now.y}px)`, width: now.w + "px" }], { duration: 450, easing: GLIDE, fill: "forwards" }).finished.then(() => { i.remove(); s.classList.remove("sliding"); }, () => {});
+    });
+    const wall = document.getElementById("wwall");
+    if (wall) {
+      const old = b.tiles; if (old) wall.style.height = b.h + "px";
+      for (const el of [...wall.children]) {
+        el._html = el.outerHTML; const o = old?.get(el.dataset.id); if (!o) continue;
+        if (o.el._html === el._html) { el.replaceWith(o.el); o.now = o.el; } else o.now = el;   // same tile: keep it, so its photo never blinks
+      }
+      const { at, h } = wishPlace(wall), gone = old ? [...old.values()].filter(o => !o.now && o.el) : [], from = new Map([...(old || [])].map(([, o]) => [o.now, o]));
+      for (const [el, [x, y]] of at) {
+        const o = from.get(el); el.style.transition = "none";
+        if (o) wMove(el, o.x, o.y); else { wMove(el, x, y); if (old && !calm) { el.style.opacity = "0"; el.firstElementChild.style.transform = "scale(.85)"; } }
+      }
+      if (!calm) for (const o of gone) { o.el.classList.add("gone"); o.el.inert = true; o.el.setAttribute("aria-hidden", "true"); o.el.style.transition = "none"; wMove(o.el, o.x, o.y); wall.append(o.el); }
+      wall.style.setProperty("--wd", gone.some(o => o.el.querySelector(".wtick.on")) ? ".25s" : "0s");
+      if (old) void wall.offsetHeight;
+      for (const [el, [x, y]] of at) { el.style.transition = ""; el.style.opacity = ""; el.firstElementChild.style.transform = ""; wMove(el, x, y); }
+      for (const o of gone) { o.el.style.transition = ""; o.el.style.opacity = "0"; setTimeout(() => o.el.remove(), 700); }
+      wall.style.height = h + "px";
+      if (!old) for (const el of at.keys()) { el.style.transition = "none"; void el.offsetHeight; el.style.transition = ""; }
+      fillPhotos(wall);
+    }
+    const t = document.getElementById("wtot");
+    if (t) {
+      const to = Number(t.dataset.c), a = b.total; t.dataset.now = to;
+      if (Number.isFinite(a) && a !== to && !calm) {
+        const t0 = performance.now(), step = n => { const k = Math.min(1, Math.max(0, (n - t0) / 500)), v = a + (to - a) * (1 - (1 - k) ** 3); t.textContent = about(k < 1 ? v : to); t.dataset.now = k < 1 ? v : to; if (k < 1 && t.isConnected) requestAnimationFrame(step); };
+        t.dataset.now = a; t.textContent = about(a); requestAnimationFrame(step);
+      }
+    }
+    wvRefresh();
+  }
+  addEventListener("resize", () => {
+    const wall = document.getElementById("wwall"); if (!wall) return;
+    const { at, h } = wishPlace(wall); for (const [el, [x, y]] of at) wMove(el, x, y); wall.style.height = h + "px";
+    view.querySelectorAll(SLIDERS).forEach(s => { s._spot = segSpot(s); });
+  });
+
+  // ---------- Item page ----------
+  const wv = { id: null, closing: false, html: "", hero: "", anims: [] };
+  const wvEl = k => document.getElementById(k);
+  const wvTile = id => document.querySelector(`#wwall .wtile:not(.gone)[data-id="${CSS.escape(id)}"]`);
+  const wvAnim = (el, frames, o) => { const a = el.animate(frames, { duration: 520, easing: GLIDE, fill: "both", ...o, ...(wCalm() ? { duration: 1, delay: 0 } : {}) }); wv.anims.push(a); return a; };
+  const wvClear = () => { wv.anims.forEach(a => a.cancel()); wv.anims = []; };
+  const wvFrom = (r, h) => `translate(${r.left - h.left}px, ${r.top - h.top}px) scale(${r.width / h.width})`;
+  function wvBody(i) {
+    const meta = [(WISH_URG[i.urg] || WISH_URG[2])[0], i.link && wHost(i.link)].filter(Boolean).map(esc).join(" · ");
+    return `<div><h2>${esc(i.name)}</h2><p class="hint">${meta}</p></div><p class="kv">${i.price != null ? wPrice(i.price) : "No price yet"}</p>${i.note ? `<p>${esc(i.note)}</p>` : ""}${i.added ? `<p class="hint">Added ${fmtDay(i.added)}</p>` : ""}
+      <div class="wbtns">${i.link ? `<a class="btn" href="${esc(i.link)}" target="_blank" rel="noopener">Open shop</a>` : ""}<button type="button" class="btn soft" data-act="wvGot" data-id="${i.id}">Got it</button></div>
+      <div><button type="button" class="mini" data-act="openForm" data-form="wish:${i.id}" style="padding-left:0">${i.photo ? "Edit" : "Edit or add a photo"}</button></div>`;
+  }
+  function wvHero(i) {
+    const h = wvEl("wvhero"), key = i.photo ? i.photo + wRatio(i) : ""; if (wv.hero === key) return; wv.hero = key;
+    h.hidden = !i.photo; if (!i.photo) return;
+    const r = wRatio(i), cs = getComputedStyle(wvEl("wvpage")), w = Math.min(wvEl("wvpage").clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), innerHeight * .46 / r);
+    h.style.width = w + "px"; h.style.height = w * r + "px";
+    const shown = wvTile(i.id)?.querySelector("img"); h.dataset.photo = i.photo; h._shown = null;
+    if (shown) { const img = new Image(); img.alt = ""; img.src = shown.src; h.replaceChildren(img); h._shown = i.photo; } else { h.replaceChildren(); fillPhotos(h.parentElement); }
+  }
+  const wvLock = on => { document.documentElement.classList.toggle("wish-open", on); document.querySelectorAll(".wrap, nav.tabs, #fab").forEach(e => { e.inert = on; }); };
+  function wvOpen(id) {
+    const i = wishItem(id); if (!i || wv.id) return;
+    Object.assign(wv, { id, closing: false, hero: "", html: wvBody(i) }); wvClear();
+    const d = wvEl("wv"), body = wvEl("wvbody"), hero = wvEl("wvhero"), src = wvTile(id)?.querySelector(".wphoto:not(.none)");
+    d.hidden = false; d.style.pointerEvents = ""; d.scrollTop = 0; body.innerHTML = wv.html; body.style.opacity = ""; wvEl("wvpage").style.transform = ""; wvLock(true); wvHero(i);
+    if (src && !hero.hidden) { const r = src.getBoundingClientRect(), h = hero.getBoundingClientRect(); src.style.visibility = "hidden"; wvAnim(hero, [{ transform: wvFrom(r, h) }, { transform: "none" }]); }
+    wvAnim(wvEl("wbg"), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); wvAnim(wvEl("wvgrab"), [{ opacity: 0 }, { opacity: 1 }]);
+    [...body.children].forEach((c, n) => wvAnim(c, [{ opacity: 0, transform: "translateY(28px)" }, { opacity: 1, transform: "none" }], { delay: 70 + n * 40 }));
+    wvEl("wvgrab").focus({ preventScroll: true });
+  }
+  function wvDone(refresh) {
+    const id = wv.id; if (!id) return;
+    Object.assign(wv, { id: null, closing: false, hero: "", html: "" }); wvClear();
+    wvEl("wv").hidden = true; wvEl("wbg").style.opacity = ""; wvEl("wvpage").style.transform = ""; wvEl("wvbody").innerHTML = ""; wvLock(false);
+    document.querySelectorAll("#wwall .wphoto").forEach(p => { p.style.visibility = ""; });
+    if (wishItem(id)?.got) wvTile(id)?.querySelector(".wtick").classList.add("on");
+    if (refresh) render();
+    wvTile(id)?.querySelector(".wopen").focus({ preventScroll: true });
+  }
+  function wvClose() {
+    if (!wv.id || wv.closing) return; wv.closing = true;
+    const id = wv.id, page = wvEl("wvpage"), body = wvEl("wvbody"), hero = wvEl("wvhero"), bg = wvEl("wbg"), src = hero.hidden ? null : wvTile(id)?.querySelector(".wphoto:not(.none)");
+    // Freeze everything where it is on screen now, then animate back from there.
+    const o = Number(getComputedStyle(bg).opacity), h1 = hero.getBoundingClientRect(), fade = Number(getComputedStyle(body).opacity), ops = [...body.children].map(c => Number(getComputedStyle(c).opacity) * fade), oy = page.style.transform ? drag.dy * .8 : 0;
+    wvClear(); bg.style.opacity = ""; body.style.opacity = ""; page.style.transition = "none"; page.style.transform = "";
+    const h0 = hero.getBoundingClientRect(); wvEl("wv").style.pointerEvents = "none";
+    wvAnim(wvEl("wvgrab"), [{ opacity: 1 }, { opacity: 0 }], { duration: 120 });
+    [...body.children].forEach((c, n) => wvAnim(c, [{ opacity: ops[n], transform: `translateY(${oy}px)` }, { opacity: 0, transform: `translateY(${oy}px)` }], { duration: 160 }));
+    let last = wvAnim(bg, [{ opacity: o }, { opacity: 0 }], { duration: 380 });
+    if (src) { document.querySelectorAll("#wwall .wphoto").forEach(p => { p.style.visibility = p === src ? "hidden" : ""; }); last = wvAnim(hero, [{ transform: wvFrom(h1, h0) }, { transform: wvFrom(src.getBoundingClientRect(), h0) }], { duration: 440 }); }
+    else if (!hero.hidden) wvAnim(hero, [{ transform: wvFrom(h1, h0), opacity: 1 }, { transform: wvFrom(h1, h0), opacity: 0 }], { duration: 160 });
+    last.finished.then(() => { if (wv.id === id) wvDone(true); }, () => {});
+  }
+  // Called after every redraw, so the page shows edits, and leaves if its wish was deleted or bought elsewhere.
+  function wvRefresh() {
+    if (!wv.id || wv.closing) return;
+    const i = wishItem(wv.id); if (!i || i.got) { wvDone(false); return; }
+    wvHero(i); const html = wvBody(i); if (html === wv.html) return;
+    wv.html = html; wvEl("wvbody").innerHTML = html;
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && wv.id && !ui.form && !ui.confirm) wvClose(); }, true);
+  // Pull down to close.
+  const drag = { y0: null, x0: 0, dy: 0, v: 0, y: 0, t: 0, on: false };
+  wvEl("wvpage").addEventListener("touchstart", e => {
+    const p = e.touches[0]; Object.assign(drag, { on: false, dy: 0, v: 0, x0: p.clientX, y: p.clientY, t: e.timeStamp, y0: e.touches.length === 1 && wvEl("wv").scrollTop <= 0 && !wv.closing ? p.clientY : null });
+  }, { passive: true });
+  wvEl("wvpage").addEventListener("touchmove", e => {
+    if (drag.y0 == null) return;
+    const y = e.touches[0].clientY, m = y - drag.y0, page = wvEl("wvpage"), bg = wvEl("wbg");
+    if (!drag.on) { if (m < -4 || Math.abs(e.touches[0].clientX - drag.x0) > 12) { drag.y0 = null; return; } if (m < 6) return; drag.on = true; wv.anims.forEach(a => a.finish()); wvEl("wvbody").style.transition = ""; }
+    e.preventDefault(); drag.v = (y - drag.y) / Math.max(1, e.timeStamp - drag.t); drag.y = y; drag.t = e.timeStamp; drag.dy = Math.max(0, m);
+    const k = Math.min(1, drag.dy / 500); page.style.transition = "none"; page.style.transformOrigin = "50% 30%"; page.style.transform = `translateY(${drag.dy * .8}px) scale(${1 - k * .18})`;
+    wv.anims.filter(a => a.effect?.target === bg).forEach(a => a.cancel()); bg.style.opacity = 1 - k * .7; wvEl("wvbody").style.opacity = Math.max(0, 1 - k * 2.6);
+  }, { passive: false });
+  const dragEnd = () => {
+    const on = drag.y0 != null && drag.on; drag.y0 = null; drag.on = false; if (!on) return;
+    if (drag.dy > 110 || drag.v > .5) { wvClose(); return; }
+    const page = wvEl("wvpage"), body = wvEl("wvbody"); page.style.transition = wCalm() ? "none" : `transform .5s ${GLIDE}`; page.style.transform = ""; body.style.transition = "opacity .3s"; body.style.opacity = ""; wvEl("wbg").style.opacity = 1;
+  };
+  wvEl("wvpage").addEventListener("touchend", dragEnd); wvEl("wvpage").addEventListener("touchcancel", dragEnd);
   // ---------- Packing lists ----------
   const pk = () => (S.pack ||= { lists: [] });
   const packList = id => S.pack?.lists.find(l => l.id === id);
@@ -2119,6 +2429,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       <label for="wi-n">Item<input id="wi-n" name="name" value="${esc(w.name)}" maxlength="80" autocomplete="off" required placeholder="e.g. Kindle Paperwhite"></label>
       <label for="wi-p">Price ($)<input id="wi-p" name="price" inputmode="decimal" value="${w.price != null ? (w.price / 100).toFixed(w.price % 100 ? 2 : 0) : ""}" placeholder="Optional"></label>
       <div class="pickrow"><span class="hint">How urgent?</span>${pill("urg", w.urg, [[1, "Must have"], [2, "Want"], [3, "Someday"]])}</div>
+      <div class="wpick">${w.photo ? `<span class="wphoto" data-photo="${w.photo}"></span>` : `<span class="wphoto">No photo</span>`}<label class="mini">${w.photo ? "Change photo" : "Add a photo"}<input type="file" class="filein" id="wi-ph" accept="image/*"></label><button type="button" class="mini muted" data-act="wishNoPhoto"${w.photo ? "" : " hidden"}>Remove</button></div>
       <label for="wi-l">Link (optional)<input id="wi-l" name="link" type="url" inputmode="url" value="${esc(w.link || "")}" maxlength="500" placeholder="https://…" autocomplete="off" autocapitalize="off"></label>
       ${w.link ? `<a class="mini" href="${esc(w.link)}" target="_blank" rel="noopener" style="padding-left:0">Open ${esc(wHost(w.link) || "link")} ›</a>` : ""}
       <label for="wi-o">Note (optional)<input id="wi-o" name="note" value="${esc(w.note || "")}" maxlength="140" placeholder="e.g. wait for 11.11, the blue one" autocomplete="off"></label>
@@ -2293,8 +2604,10 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     const fab = document.getElementById("fab");
     const wishing = shopping && ui.shopView === "wish";
     fab.dataset.form = wishing ? "wish" : shopping ? "item" : craving ? "crave" : packing ? (packCur() ? "pitem" : "plist") : "add"; fab.setAttribute("aria-label", wishing ? "Add to your wishlist" : shopping ? "Add a shopping item" : craving ? "Log a craving" : packing ? (packCur() ? "Add a packing item" : "New packing list") : "Add a task, habit or goal");
+    const before = wishBefore();
     view.innerHTML = { today: renderToday, goals: renderGoals, habits: renderHabits, tasks: renderTasks, more: renderMore }[tab]();
     ui.pop = null;
+    wishAfter(before);
     renderSheet();
   }
 
@@ -2420,13 +2733,20 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     toggleShopRest() { ui.shopRest = !ui.shopRest; },
     toggleWishGot() { ui.wishGot = !ui.wishGot; },
     wishSort(id) { uiPrefs.ws = id; saveUiPrefs(); },
-    wishGot(id) {
-      const i = wishItem(id); if (!i) return;
+    wishGot(id, el) {
+      const i = wishItem(id); if (!i || i.got) return;
+      el?.closest(".wtick")?.classList.add("on");
       i.got = today(); if (i.price != null) i.paid = i.price; save();
       toast(`Marked ${esc(i.name)} as bought`, () => { delete i.got; delete i.paid; save(); });
     },
     wishBack(id) { const i = wishItem(id); if (!i) return; delete i.got; delete i.paid; save(); toast(`${esc(i.name)} is back on your wishlist`); },
     wishDel(id) { const L = S.wish?.items || [], n = L.findIndex(x => x.id === id); if (n < 0) return; const [i] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(i.name)}`, () => { S.wish.items.splice(n, 0, i); save(); }); },
+    // These return a promise so the page isn't redrawn while the photo is moving.
+    async wvOpen(id) { wvOpen(id); },
+    async wvClose() { wvClose(); },
+    async wvGot(id) { actions.wishGot(id); wvClose(); },
+    async wishNoPhoto(id, el) { const f = el.closest("form"); f._photo = "none"; const b = f.querySelector(".wphoto"); b.removeAttribute("data-photo"); b.textContent = "No photo"; el.hidden = true; },
+    async wishSave() { await wishSaveFile(); },
     toggleAllTrips() { ui.allTrips = !ui.allTrips; },
     pickIn(v, el) {
       const f = el.closest("form"); f.elements[el.dataset.name].value = v;
@@ -2763,7 +3083,9 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       const note = String(fd.get("note") || "").trim().slice(0, 140); if (note) i.note = note; else delete i.note;
       if (i.got && fd.has("paid")) { const pd = String(fd.get("paid") || "").trim(), pc = pd ? toCents(pd.replace(/,/g, "")) : null; if (pc != null) i.paid = pc; else delete i.paid; }
       if (!old) wl().items.push(i);
+      if (f._photo === "none") { delete i.photo; delete i.pr; }
       S.started = true; ui.form = null; ui.draft = null; save(); render();
+      if (f._photo && f._photo !== "none") wishSetPhoto(i.id, f._photo);
       return;
     }
     if (kind === "shopquick") {
@@ -2859,6 +3181,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   document.addEventListener("change", e => {
     if (e.target.matches(".duepick")) { setDue(e.target.form, e.target.value); return; }
     if (e.target.matches(".msdue")) { const v = e.target.value, pill = e.target.closest("label.pill"); pill.classList.toggle("on", !!v); pill.querySelector("span").textContent = v ? shortDay(v) : "Date"; return; }
+    if (e.target.id === "wi-ph") { wishPick(e.target); return; }
+    if (e.target.id === "wishfile") { const file = e.target.files?.[0]; e.target.value = ""; if (file) wishLoadFile(file); return; }
     if (e.target.id !== "impf" || !e.target.files?.[0]) return;
     const r = new FileReader();
     r.onload = () => { ui.importText = String(r.result || ""); ui.importErr = ""; render(); };
@@ -2889,6 +3213,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   setSync(window.claude?.use ? "Connecting…" : "Saved on this device");
   render();
   connect().then(() => { markOpen(); render(); ghSync(); });
+  setTimeout(() => photoSweep().catch(() => {}), 8000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) markOpen(); });
   // ---------- Updates ----------
   // A Home Screen app on iPhone can keep showing a stored copy of this page. When the app opens or
@@ -2897,7 +3222,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   // Returns "latest", "updating", "offline" or "skipped". "Check for updates" in More passes manual.
   async function checkUpdate(manual) {
     if (location.protocol !== "https:" && location.hostname !== "localhost") return "skipped";
-    if (!manual && (ui.form || ui.confirm || document.activeElement?.matches("input,textarea,select"))) return "skipped";
+    if (!manual && (ui.form || ui.confirm || wv.id || document.activeElement?.matches("input,textarea,select"))) return "skipped";
     try {
       const r = await fetch("./?check=" + Date.now(), { cache: "no-store" });
       if (!r.ok) return "offline";
