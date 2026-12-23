@@ -76,6 +76,32 @@ async function phone(b, local) {
     ok(bk.length === 1, 'download kept an automatic backup first: ' + JSON.stringify(await p.evaluate(() => Object.keys(localStorage))));
     errs.push(...p.errs); await ctx.close();
   }
+  // E. Opening Ascend for the first time today is not a change: an out-of-date device must download, not upload.
+  {
+    const newer = full(Date.now() - 60000); newer.tasks.push({ id: 't2', title: 'Added on the other device', due: null, priority: 2, goalId: null, amount: 0, done: false });
+    newer.opens = { '2026-12-01': true }; GH.file = JSON.stringify(newer); GH.sha++; GH.puts = 0;
+    const old = full(Date.now() - 3600000); old.opens = { '2026-11-30': true };
+    const { ctx, p } = await phone(b, old);
+    await p.waitForTimeout(2000);
+    ok(GH.puts === 0 && JSON.parse(GH.file).tasks.length === 2, 'out-of-date device did not upload over newer GitHub data on first open of the day: puts=' + GH.puts);
+    let s = await stored(p);
+    ok(s.tasks.length === 2 && s.savedAt === newer.savedAt, 'out-of-date device picked up the newer data');
+    const t = await p.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); });
+    ok(s.opens['2026-11-30'] && s.opens['2026-12-01'] && s.opens[t], 'opened days from both devices are kept: ' + JSON.stringify(s.opens));
+    // A real change still uploads, and takes the opened days with it.
+    await p.click('nav.tabs button[data-tab="today"]'); await p.click('[data-act="toggleTask"]');
+    await p.waitForTimeout(2500);
+    ok(GH.puts === 1 && JSON.parse(GH.file).savedAt > newer.savedAt && JSON.parse(GH.file).opens[t], 'a real change still uploads, with today marked as opened: puts=' + GH.puts);
+    errs.push(...p.errs); await ctx.close();
+  }
+  // F. Opening with data that already matches GitHub uploads nothing, but the day still counts on this phone.
+  {
+    const same = full(Date.now() - 60000); GH.file = JSON.stringify(same); GH.sha++; GH.puts = 0;
+    const { ctx, p } = await phone(b, same); await p.waitForTimeout(2000);
+    const s = await stored(p);
+    ok(GH.puts === 0 && s.savedAt === same.savedAt && Object.keys(s.opens).length === 1 && !!s.trialStart, 'just opening uploads nothing and still records the day');
+    errs.push(...p.errs); await ctx.close();
+  }
   ok(errs.length === 0, 'no page errors ' + errs.join(' / '));
   await b.close(); srv.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

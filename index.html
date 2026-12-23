@@ -505,7 +505,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.17.0-web";
+  const VERSION = "v1.17.1-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -886,7 +886,10 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
         if (editing()) { ghSoon(5000); return; }
         try { localStorage.setItem(GHBAK, JSON.stringify(S)); } catch (e) {}
         safetyBackup("before-sync");
-        S = remote; cacheLocal(); render();
+        // Days this device was opened are only noted here until its next real change, so carry them over.
+        const mine = S;
+        S = remote; S.opens = { ...mine.opens, ...S.opens }; S.trialStart ||= mine.trialStart;
+        cacheLocal(); render();
       } else if (remote && hasContent(remote) && !hasData() && !gh.emptyOk) {
         // This phone is empty but GitHub has data: most likely the phone lost its data, not that you deleted
         // everything. Never upload an empty copy over it; ask instead (More shows "Use GitHub's copy").
@@ -3219,13 +3222,18 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
   setInterval(() => { if (!document.hidden && !ui.form && !ui.confirm && !document.activeElement?.matches("input,textarea,select")) render(); }, 60000);
 
+  // Notes that Ascend was opened today. Opening isn't a change to your data, so savedAt must stay as it is:
+  // moving it would make an out-of-date device look newest and upload over newer data from another one.
+  // The note goes up with the next real change.
   function markOpen() {
     if (LOCKED !== null) return;
     const t = today();
     if (hasData() && !uiPrefs.checkStart) { uiPrefs.checkStart = t; saveUiPrefs(); }
     S.opens ||= {};
-    if (hasData() && !S.trialStart) S.trialStart = t;
-    if (hasData() && !S.opens[t]) { S.opens[t] = true; save(); }
+    if (!hasData() || (S.trialStart && S.opens[t])) return;
+    S.trialStart ||= t;
+    S.opens[t] = true;
+    cacheLocal();
   }
   S = readLocal() || EMPTY();
   if (!uiPrefs.firstSeen) { uiPrefs.firstSeen = Date.now(); saveUiPrefs(); }
