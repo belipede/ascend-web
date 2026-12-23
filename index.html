@@ -661,6 +661,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     for (const x of [...o.habits, ...o.tasks]) if (x.part != null && !PARTS[x.part]) delete x.part;
     for (const x of [...o.goals, ...o.habits]) { if (x.color != null && !COLORS[x.color]) delete x.color; if (x.emoji != null && typeof x.emoji !== "string") delete x.emoji; }
     for (const g of o.goals) if (!g.id || !g.name || !(Number(g.target) > 0)) throw new Error("A goal is missing its id, name or target.");
+    for (const g of o.goals) if (g.doneOn != null && !keyOk(String(g.doneOn))) delete g.doneOn;
     // Goal steps (milestones) are optional. Goals without them are untouched; a step without a name is skipped.
     for (const g of o.goals) if (g.milestones != null) {
       if (!Array.isArray(g.milestones)) { delete g.milestones; continue; }
@@ -758,8 +759,24 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const safetyBackup = reason => hasContent(S) ? writeBackup(reason, JSON.stringify(S)) : true;
   const BAK_WHY = { daily: "Daily copy", "before-restore": "Before a restore", "before-delete": "Before Delete everything", "before-sync": "Before a sync download", unreadable: "Data that couldn't be read" };
 
+  // A goal is finished when its progress reaches the target. Finishing it archives it and stamps doneOn.
+  // If its progress later drops below the target (an undo, an untick), a goal archived this way comes back.
+  // Only goals that cross the target after the data was loaded count: ones already past it stay where they are.
+  let reachedIn = null, reachedIds = new Set();
+  const isReached = g => goalProgress(g) >= Number(g.target);
+  function noteReached() { reachedIn = S; reachedIds = new Set(S.goals.filter(isReached).map(g => g.id)); }
+  function settleGoals() {
+    if (reachedIn === S) for (const g of S.goals) {
+      const now = isReached(g);
+      if (now && !g.archived && !reachedIds.has(g.id)) { g.archived = true; g.doneOn = today(); toast(finishedMsg(g)); }
+      else if (!now && g.doneOn) { delete g.doneOn; if (g.archived) { g.archived = false; toast(`<b>${esc(g.name)}</b> is back in your active goals`); } }
+    }
+    noteReached();
+  }
+  const finishedMsg = g => `<b>${esc(g.name)}</b>: target reached. Moved to Archived.`;
   function save() {
     if (LOCKED !== null || !S) return;
+    settleGoals();
     dailyBackup();
     S.savedAt = Date.now();
     const ok = cacheLocal();
@@ -1204,7 +1221,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     const head = `<button type="button" class="gfold" data-act="toggleGoal" data-id="${g.id}" aria-expanded="${open}" aria-controls="gb-${g.id}">
         <span class="top"><span class="title" style="font-weight:600">${emojiOf(g)}${esc(g.name)}</span><span>${ps ? `<span class="paceword ${ps[0]}">${ps[1]}</span> ` : ""}<span class="chev" aria-hidden="true">›</span></span></span>
         <span class="bar" role="progressbar" aria-label="${esc(g.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="display:block;width:100%"><i style="width:${pct}%"></i></span>
-        <span class="gmeta"><span><b style="color:var(--ink)">${ofTarget(g, p)}</b> · ${pct}%</span>${ms.length ? `<span>${msDone}/${ms.length} steps</span>` : ""}</span>
+        <span class="gmeta"><span><b style="color:var(--ink)">${ofTarget(g, p)}</b> · ${pct}%</span>${g.archived && g.doneOn ? `<span>Finished ${shortDay(g.doneOn)}</span>` : ms.length ? `<span>${msDone}/${ms.length} steps</span>` : ""}</span>
       </button>`;
     if (!open) return `<div class="goal" style="${cvars(goalColor(g))}">${head}${nx && !g.archived ? `<div class="next">Next step: ${esc(nx.name)}${nx.due ? ` · ${stepWhen(nx)}` : ""}</div>` : ""}</div>`;
     const ser = !g.archived && goalSeries(g), pr = ser && projection(g, ser);
@@ -1463,7 +1480,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     h += confirmBox();
     h += `<div class="btns add"><button type="button" class="btn" data-act="openForm" data-form="goal">New goal</button></div>`;
     if (arch.length) h += archivedSection(arch.length, () => `<div class="list">${arch.map(g => goalBlock(g, { detail: true })).join("")}</div>`);
-    h += `<p class="hint" style="margin-top:16px">Progress counts each logged entry once: manual entries, plus linked habit check-ins and finished tasks at the amount you set on them. Steps are your own checklist and don't change the number. Archived goals keep their progress and leave Today.</p>`;
+    h += `<p class="hint" style="margin-top:16px">Progress counts each logged entry once: manual entries, plus linked habit check-ins and finished tasks at the amount you set on them. Steps are your own checklist and don't change the number. A goal moves to Archived by itself when it reaches its target. Archived goals keep their progress and leave Today.</p>`;
     return h;
   }
   function archivedSection(n, body) {
@@ -2589,6 +2606,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
 
   function render() {
     if (!S) return;
+    if (reachedIn !== S) noteReached();
     const [eb, hd] = TITLES[tab];
     document.getElementById("eyebrow").textContent = tab === "today" ? parse(today()).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : eb;
     document.getElementById("heading").textContent = tab === "today" && (hasData() || S.started) ? greeting() : hd;
@@ -2647,15 +2665,16 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     const g = x.goalId && goalById(x.goalId), after = dayCounts(day);
     if (g && Number(x.amount)) {
       const pct = pctOf(g), mark = [100, 75, 50, 25].find(m => before.pct < m && pct >= m);
-      if (mark === 100) return toast(`<b>${esc(g.name)}</b>: target reached`, undo);
+      if (g.doneOn && !before.finished) return toast(finishedMsg(g), undo);
+      if (mark === 100 && isReached(g)) return toast(`<b>${esc(g.name)}</b>: target reached`, undo);
       if (after.total && after.done >= after.total && before.done < before.total) return toast(`Everything due ${day === today() ? "today" : fmtDay(day)} is done`, undo);
-      if (mark) return toast(`<b>${esc(g.name)}</b> is at ${mark}%`, undo);
+      if (mark && mark < 100) return toast(`<b>${esc(g.name)}</b> is at ${mark}%`, undo);
       return toast(`+${fmtAmt(Number(x.amount), g.unit)} · ${esc(g.name)} now ${ofTarget(g, goalProgress(g))}`, undo);
     }
     if (after.total && after.done >= after.total && before.done < before.total) return toast(`Everything due ${day === today() ? "today" : fmtDay(day)} is done`, undo);
     toast(`Marked ${esc(x.name || x.title || "it")} done`, undo);
   }
-  const beforeOf = (x, day) => { const g = x.goalId && goalById(x.goalId); return { pct: g ? pctOf(g) : 0, ...dayCounts(day) }; };
+  const beforeOf = (x, day) => { const g = x.goalId && goalById(x.goalId); return { pct: g ? pctOf(g) : 0, finished: !!g?.doneOn, ...dayCounts(day) }; };
   function pickIn(form, name, val, el) {
     form.querySelectorAll(`[data-act="${el.dataset.act}"]`).forEach(b => b.setAttribute("aria-checked", String(b === el)));
     const inp = form.querySelector(`input[name="${name}"]`); if (inp) inp.value = val;
@@ -2798,7 +2817,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     editGoal(id) { ui.form = "goal:" + id; ui.confirm = null; },
     editTask(id) { ui.form = "task:" + id; ui.confirm = null; },
     archiveHabit(id) { const x = S.habits.find(h => h.id === id); if (x) { x.archived = !x.archived; save(); } },
-    archiveGoal(id) { const g = goalById(id); if (g) { g.archived = !g.archived; if (ui.form === "goal:" + id) ui.form = null; save(); } },
+    archiveGoal(id) { const g = goalById(id); if (g) { g.archived = !g.archived; delete g.doneOn; if (ui.form === "goal:" + id) ui.form = null; save(); } },
     toggleArchived() { ui.showArchived = !ui.showArchived; },
     toggleTask(id) {
       const x = S.tasks.find(t => t.id === id); if (!x) return;
@@ -3174,8 +3193,11 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       const old = editId && S.habits.find(i => i.id === editId), anchor = times ? (old && isCount(old) && Number(old.every) === every ? old.anchor : today()) : null;
       upsert(S.habits, { ...look(), part: partOf(), name, days: times ? [] : draftDays.slice(), times, every: times ? every : null, anchor, goalId: gid, amount: gid ? num(fd.get("amount"), 1) : 0 }, () => ({ id: uid(), startDay: today() })); }
     if (kind === "task") { const gid = fd.get("goalId") || null, title = String(fd.get("title")).trim(); if (!title) return; upsert(S.tasks, { part: partOf(), title, due: fd.get("due") || null, priority: Number(fd.get("priority")) || 2, goalId: gid, amount: gid ? num(fd.get("amount"), 1) : 0 }, () => ({ id: uid(), done: false })); }
-    if (kind === "log") { const amount = Number(fd.get("amount")); if (!Number.isFinite(amount) || amount === 0) return; S.entries.push({ id: uid(), goalId: f.dataset.id, day: today(), amount, note: String(fd.get("note") || "").trim() }); }
+    let logged = null;
+    if (kind === "log") { const amount = Number(fd.get("amount")); if (!Number.isFinite(amount) || amount === 0) return; logged = { id: uid(), goalId: f.dataset.id, day: today(), amount, note: String(fd.get("note") || "").trim() }; S.entries.push(logged); }
+    const lg = logged && goalById(logged.goalId), wasDone = !!lg?.doneOn;
     S.started = true; ui.form = null; ui.draft = null; save(); render();
+    if (lg?.doneOn && !wasDone) toast(finishedMsg(lg), () => { S.entries = S.entries.filter(e => e.id !== logged.id); save(); });
   });
   document.addEventListener("input", e => { if (e.target.id === "imp") ui.importText = e.target.value; if (e.target.id === "gh-repo") ui.ghRepo = e.target.value; if (e.target.id === "gh-token") ui.ghToken = e.target.value; if (e.target.id === "fb-text") FB.text = e.target.value; });
   document.addEventListener("change", e => {
@@ -3191,7 +3213,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   // Another window of Ascend saved: load its copy so this one doesn't write over it with older data.
   addEventListener("storage", e => {
     if (e.key !== LS || !e.newValue || LOCKED !== null) return;
-    try { const d = validate(JSON.parse(e.newValue)); if ((d.savedAt || 0) >= (S.savedAt || 0)) { S = d; if (!ui.form) render(); } } catch (err) {}
+    try { const d = validate(JSON.parse(e.newValue)); if ((d.savedAt || 0) >= (S.savedAt || 0)) { S = d; noteReached(); if (!ui.form) render(); } } catch (err) {}
   });
   // Re-render when the app comes back so "today" rolls over at local midnight.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
