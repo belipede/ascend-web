@@ -99,9 +99,9 @@ const openPack = async p => { await tab(p, 'tasks'); await click(p, '[data-act="
     await click(p, `[data-act="packTick"][data-id="${pass.id}"]`);
     s = await stored(p); ok(s.pack.lists[0].items[2].done === true, 'checkbox marks it packed');
     let t = await p.innerText('#view');
-    ok(/1 of 4 packed/.test(t) && /PACKED\s*1/i.test(t), 'progress updates and it moves to Packed');
+    ok(/1 of 4 packed/.test(t) && (await p.$$eval('.nbname', e => e.map(x => x.textContent))).indexOf('Passport') === 2, 'progress updates and the row stays in place');
     await click(p, `[data-form="pitem:${l.items[0].id}"]`);
-    await p.fill('#pi-q', '6'); await p.fill('#pi-o', 'ankle'); await click(p, 'form[data-form="pitem"] [data-act="pickIn"][data-id="1"]');
+    await p.fill('#pi-q', '6'); await p.fill('#pi-o', 'ankle'); await p.fill('#pi-g', '6');
     await click(p, 'form[data-form="pitem"] button[type=submit]');
     s = await stored(p); let a = s.pack.lists[0].items[0];
     ok(a.qty === 6 && a.note === 'ankle' && a.done === true, 'edit saves qty, remarks and packed');
@@ -178,6 +178,42 @@ const openPack = async p => { await tab(p, 'tasks'); await click(p, '[data-act="
     const { ctx, p } = await phone(b, seed(), { gh: true });
     await p.click('[data-act="toggleHabit"][data-id="h1"]'); await p.waitForTimeout(2500);
     ok(GH.puts > 0 && JSON.stringify(JSON.parse(GH.file).pack) === JSON.stringify(pack()), 'GitHub sync uploads packing lists');
+    errs.push(...p.errs); await ctx.close();
+  }
+  // 4b. v1.16: counters, done lists, stars, and data saved by the version before.
+  {
+    const { ctx, p } = await phone(b, seed()); await openPack(p);
+    const cnt = id => p.$eval(`.nbrow:has([data-id="${id}"]) .qstep b`, e => e.textContent);
+    const step = (id, v) => click(p, `[data-act="packStep"][data-id="${id}"][data-v="${v}"]`);
+    const list = async n => (await stored(p)).pack.lists[n];
+    ok(await cnt('i1') === '0' && await cnt('i2') === '1', 'old data: unticked starts at 0, ticked shows its full count');
+    ok(await p.isDisabled('[data-act="packStep"][data-id="i1"][data-v="-1"]'), 'minus is off at 0');
+    for (let k = 0; k < 4; k++) await step('i1', 1);
+    let i = (await list(0)).items[0]; ok(i.got === 4 && i.done === true, 'reaching the number ticks the item');
+    await step('i1', -1); i = (await list(0)).items[0]; ok(i.got === 3 && !i.done, 'minus unticks it again');
+    await step('i2', -1); i = (await list(0)).items[1]; ok(!i.got && !i.done, 'minus on an old ticked item goes to 0');
+    await click(p, '[data-act="packReset"]'); await click(p, '.toast button');
+    ok((await list(0)).items[0].got === 3, 'undoing Reset to 0 puts part counts back');
+    await click(p, '[data-act="packSel"][data-id="p3"]'); await click(p, '.phead [data-act="packStar"]');
+    ok((await p.$$eval('.ptabs [role=tab]', e => e.map(x => x.dataset.id))).join() === 'p3,p1,p2', 'starred list comes first');
+    await click(p, '[data-act="packSel"][data-id="p1"]'); await click(p, '.phead [data-act="packDone"]');
+    ok((await list(0)).doneOn === day(0) && (await p.$$('.ptabs [data-id="p1"]')).length === 0, 'ticking a list off moves it out of the tabs');
+    const sv = JSON.stringify((await stored(p)).pack);
+    await p.reload(); await p.waitForTimeout(400); await openPack(p);
+    ok(JSON.stringify((await stored(p)).pack) === sv, 'counts, star and done survive a reload');
+    await click(p, '[data-act="togglePackArchive"]'); await click(p, '[data-act="packPeek"][data-id="p1"]');
+    ok(/T-shirts/.test(await p.innerText('.pabody')) && /3 of 4/.test(await p.innerText('.pabody')), 'archive shows what was on the list');
+    await click(p, '.parch [data-act="packDone"][data-id="p1"]');
+    ok(!(await list(0)).doneOn && /Bangkok/.test(await p.$eval('.phead h2', e => e.textContent)), 'unticking brings it back');
+    for (const id of ['p1', 'p2', 'p3']) { await click(p, `[data-act="packSel"][data-id="${id}"]`); await click(p, '.phead [data-act="packDone"]'); }
+    const t = await p.innerText('#view');
+    ok(/Start a packing list/.test(t) && /Done lists \(3\)/.test(t) && (await p.getAttribute('#fab', 'data-form')) === 'plist', 'all lists done: start-new page plus archive');
+    if (OLD) {
+      const now = JSON.stringify((await stored(p)).pack);
+      await p.goto(`http://localhost:${PORT}/old.html`); await p.waitForTimeout(400);
+      await p.click('[data-act="toggleHabit"][data-id="h1"]'); await p.waitForTimeout(200);
+      ok(JSON.stringify((await stored(p)).pack) === now, 'the version before keeps counts, stars and done lists');
+    }
     errs.push(...p.errs); await ctx.close();
   }
   // 5. The live version before this one keeps packing data.
