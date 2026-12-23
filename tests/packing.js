@@ -61,13 +61,13 @@ async function phone(b, data, { gh = false, page = 'new.html', dark = false } = 
 const openPack = async p => { await tab(p, 'tasks'); await click(p, '[data-act="tasksView"][data-id="pack"]'); };
 (async () => {
   const b = await chromium.launch(); const errs = [];
-  // 1. Tasks switch has four options that fit on an iPhone; Packing opens with its tabs in trip order.
+  // 1. Tasks switch has five options that fit on an iPhone; Packing opens with its tabs in trip order.
   {
     const { ctx, p } = await phone(b, seed());
     await tab(p, 'tasks');
     const segs = await p.$$eval('.tvseg button', bs => bs.map(x => x.textContent.trim()));
-    ok(segs.join() === 'To do,Shop,Cravings,Packing', 'tasks switch reads To do, Shop, Cravings, Packing: ' + segs.join());
-    ok(await p.$eval('.tvseg', e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth), 'the four options fit on screen');
+    ok(segs.join() === 'To do,Calendar,Shop,Cravings,Packing', 'tasks switch reads To do, Calendar, Shop, Cravings, Packing: ' + segs.join());
+    ok(await p.$eval('.tvseg', e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth), 'the five options fit on screen');
     await click(p, '[data-act="tasksView"][data-id="pack"]');
     const tabs = await p.$$eval('.ptabs [role=tab] b', bs => bs.map(x => x.textContent));
     ok(tabs.join() === 'Bangkok trip,Beach day,Camp', 'tabs: upcoming, undated, then past: ' + tabs.join());

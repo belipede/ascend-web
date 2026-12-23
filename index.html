@@ -179,6 +179,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .keystat { margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .keystat p { margin: 0; font-size: 13px; color: var(--muted); }
 .keystat .kv { display: block; font-size: var(--t-title); font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; margin: 4px 0; }
+/* Events and calendar */
+.row.slim.evrow { padding-left: 16px; } .evrow .rowmain > .main { display: block; } .evrow .title, .evrow .sub { display: block; }
+.evt { flex: none; width: 64px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.evrow.over .title { color: var(--muted); }
+.evhead .mini { margin-left: auto; margin-block: -16px; }
+.mcard { margin-top: 16px; } .mhead { display: flex; align-items: center; } .mhead > div { flex: 1; min-width: 0; } .mhead .hint { display: block; }
+.mhead .mnav { width: 44px; font-size: 28px; font-weight: 400; line-height: 1; padding: 0; }
+.mcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.mcal .h { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
+.mcal button { font: inherit; font-size: 17px; font-variant-numeric: tabular-nums; min-height: 48px; border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.mcal button.we { background: var(--tint); }
+.mcal button.now { color: var(--accent-text); font-weight: 600; }
+.mcal button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.cm { display: flex; gap: 4px; height: 8px; align-items: center; }
+.cm i, .mkey i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); } .cm i.hi, .mkey i.hi { background: var(--warn); }
+.cm i.tk, .mkey i.tk { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.mcal button[aria-pressed="true"] .cm i { background: var(--accent-ink); } .mcal button[aria-pressed="true"] .cm i.tk { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
+.mkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13px; color: var(--muted); } .mkey i { display: inline-block; margin-right: 8px; vertical-align: 2px; }
+.evlinks a { display: grid; place-items: center; text-decoration: none; }
 /* Shopping */
 .shophead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .shophead p { margin: 0; font-size: 13px; color: var(--muted); } .shophead .big { display: block; font-family: var(--font-display); font-weight: 600; font-size: var(--t-title); line-height: 1.15; color: var(--ink); }
@@ -505,7 +524,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.17.0-web";
+  const VERSION = "v1.18.0-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -643,10 +662,34 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     return pk;
   }
   const packCount = d => d && d.pack ? d.pack.lists.reduce((n, l) => n + 1 + l.items.length, 0) : 0;
+
+  // Events (optional, from v1.18). Same rules: cleaned in place, newer fields kept,
+  // a bad event is dropped and never a reason to reject the whole file.
+  // An event is a title and a day; time, duration (mins, or days for several days), people, place and reminder are optional.
+  function cleanEvents(ev) {
+    if (!ev || typeof ev !== "object" || Array.isArray(ev)) return null;
+    const isDay = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && dk(parse(v)) === v;
+    const seen = new Set(), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+    ev.list = (Array.isArray(ev.list) ? ev.list : []).filter(e => e && typeof e === "object" && !Array.isArray(e) && typeof e.title === "string" && e.title.trim() && isDay(e.day));
+    for (const [n, e] of ev.list.entries()) {
+      e.title = e.title.trim().slice(0, 80);
+      let id = typeof e.id === "string" && e.id ? e.id.slice(0, 40) : "e" + (n + 1);
+      while (seen.has(id)) id += "x";
+      seen.add(id); e.id = id;
+      if (![1, 2, 3].includes(e.pr)) e.pr = 2;
+      if ("at" in e && !(typeof e.at === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.at))) delete e.at;
+      if ("days" in e && !int(e.days, 2, 60)) delete e.days;
+      if ("mins" in e && (e.days || !int(e.mins, 1, 1440))) delete e.mins;
+      if ("remind" in e && !int(e.remind, 0, 40320)) delete e.remind;
+      for (const k of ["who", "where"]) if (k in e && !(typeof e[k] === "string" && e[k].trim() && e[k].length <= 120)) delete e[k];
+    }
+    return ev;
+  }
+  const eventCount = d => d && d.events ? d.events.list.length : 0;
   // Sections beyond goals, habits and tasks that still count as "there is data here".
-  const extraCount = d => shopCount(d) + craveCount(d) + wishCount(d) + packCount(d);
+  const extraCount = d => shopCount(d) + craveCount(d) + wishCount(d) + packCount(d) + eventCount(d);
   // Top-level sections this version knows. Anything else (from a newer version) is kept as it is.
-  const KNOWN_KEYS = new Set(["v", "goals", "habits", "tasks", "logs", "entries", "started", "opens", "trialStart", "savedAt", "shop", "cravings", "wish", "pack"]);
+  const KNOWN_KEYS = new Set(["v", "goals", "habits", "tasks", "logs", "entries", "started", "opens", "trialStart", "savedAt", "shop", "cravings", "wish", "pack", "events"]);
 
   function validate(o) {
     if (!o || typeof o !== "object") throw new Error("That isn't an Ascend export.");
@@ -669,7 +712,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     }
     for (const t of o.tasks) if (!t.id || !t.title) throw new Error("A task is missing its id or title.");
     for (const [hid, days] of Object.entries(o.logs)) for (const [k, v] of Object.entries(days)) if (!keyOk(k) || !["done", "rest"].includes(v)) throw new Error(`Bad log entry for ${hid} on ${k}.`);
-    return { v: 1, goals: o.goals, habits: o.habits, tasks: o.tasks, logs: o.logs, entries: o.entries, started: !!o.started, opens: (o.opens && typeof o.opens === "object") ? o.opens : {}, trialStart: o.trialStart || null, savedAt: Number(o.savedAt) || 0, ...(cleanShop(o.shop) ? { shop: o.shop } : {}), ...(cleanCravings(o.cravings) ? { cravings: o.cravings } : {}), ...(cleanWish(o.wish) ? { wish: o.wish } : {}), ...(cleanPack(o.pack) ? { pack: o.pack } : {}),
+    return { v: 1, goals: o.goals, habits: o.habits, tasks: o.tasks, logs: o.logs, entries: o.entries, started: !!o.started, opens: (o.opens && typeof o.opens === "object") ? o.opens : {}, trialStart: o.trialStart || null, savedAt: Number(o.savedAt) || 0, ...(cleanShop(o.shop) ? { shop: o.shop } : {}), ...(cleanCravings(o.cravings) ? { cravings: o.cravings } : {}), ...(cleanWish(o.wish) ? { wish: o.wish } : {}), ...(cleanPack(o.pack) ? { pack: o.pack } : {}), ...(cleanEvents(o.events) ? { events: o.events } : {}),
       ...Object.fromEntries(Object.entries(o).filter(([k]) => !KNOWN_KEYS.has(k))) };
   }
 
@@ -712,7 +755,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   // download (the last 5). Each is its own localStorage key, separate from your data, and never synced or exported.
   const BAK = "ascend-bak:";
   const KEEP_DAILY = 7, KEEP_SAFETY = 5;
-  const countsOf = d => `${d.goals.length} goal${d.goals.length === 1 ? "" : "s"}, ${d.habits.length} habit${d.habits.length === 1 ? "" : "s"}, ${d.tasks.length} task${d.tasks.length === 1 ? "" : "s"}${d.shop?.items.length ? `, ${d.shop.items.length} shopping item${d.shop.items.length === 1 ? "" : "s"}` : ""}${craveCount(d) ? `, ${craveCount(d)} craving${craveCount(d) === 1 ? "" : "s"}` : ""}${wishCount(d) ? `, ${wishCount(d)} wishlist item${wishCount(d) === 1 ? "" : "s"}` : ""}${d.pack?.lists.length ? `, ${d.pack.lists.length} packing list${d.pack.lists.length === 1 ? "" : "s"}` : ""}`;
+  const countsOf = d => `${d.goals.length} goal${d.goals.length === 1 ? "" : "s"}, ${d.habits.length} habit${d.habits.length === 1 ? "" : "s"}, ${d.tasks.length} task${d.tasks.length === 1 ? "" : "s"}${d.shop?.items.length ? `, ${d.shop.items.length} shopping item${d.shop.items.length === 1 ? "" : "s"}` : ""}${craveCount(d) ? `, ${craveCount(d)} craving${craveCount(d) === 1 ? "" : "s"}` : ""}${wishCount(d) ? `, ${wishCount(d)} wishlist item${wishCount(d) === 1 ? "" : "s"}` : ""}${d.pack?.lists.length ? `, ${d.pack.lists.length} packing list${d.pack.lists.length === 1 ? "" : "s"}` : ""}${eventCount(d) ? `, ${eventCount(d)} event${eventCount(d) === 1 ? "" : "s"}` : ""}`;
   const hasContent = d => !!(d && (d.goals.length || d.habits.length || d.tasks.length || extraCount(d)));
   function listBackups() {
     const out = [];
@@ -1110,28 +1153,31 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   // ---------- Quick add: "Call mum fri evening !high #family +1" ----------
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const WDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-  function parseQuick(raw, defDue) {
+  function parseQuick(raw, defDue, event) {
     const t = today();
     let text = " " + String(raw || "") + " ", due = defDue, priority = 2, goalId = null, amount = null, part = null;
     // Each rule removes the words it understood; words it can't use stay in the title.
-    const take = (re, fn) => { text = text.replace(re, (...m) => fn(m) ? " " : m[0]); };
+    const take = (re, fn) => { text = text.replace(re, (...m) => { const r = fn(m); return typeof r === "string" ? r : r ? " " : m[0]; }); };
     const nextWd = (w, forceNext) => { let n = (w - weekday(t) + 7) % 7; if (forceNext && n === 0) n = 7; return addDays(t, n); };
     const onDay = (y, m, d) => { const k = `${y}-${pad(m + 1)}-${pad(d)}`; return parse(k).getMonth() === m ? k : null; };
     const dayMonth = (d, mon) => { const m = MONTHS.indexOf(mon.slice(0, 3).toLowerCase()), y = parse(t).getFullYear(); if (m < 0) return false; let k = onDay(y, m, Number(d)); if (k && k < t) k = onDay(y + 1, m, Number(d)); if (!k) return false; due = k; return true; };
-    take(/\s#([^\s#]+)/gi, m => { const q = m[1].toLowerCase(); const g = S.goals.filter(x => !x.archived).find(x => x.emoji === m[1] || x.name.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q.replace(/[^a-z0-9]/g, "") || "\u0000")); if (!g) return false; goalId = g.id; return true; });
+    if (!event) take(/\s#([^\s#]+)/gi, m => { const q = m[1].toLowerCase(); const g = S.goals.filter(x => !x.archived).find(x => x.emoji === m[1] || x.name.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q.replace(/[^a-z0-9]/g, "") || "\u0000")); if (!g) return false; goalId = g.id; return true; });
     take(/\s!(high|low|h|l)?(?=\s)/gi, m => { priority = /^l/i.test(m[1] || "") ? 3 : 1; return true; });
     // "+2" is the amount added to the linked goal, so without a goal it stays in the title.
     take(/\s\+(\d+(?:\.\d+)?)(?=\s)/g, m => { if (!goalId) return false; amount = Number(m[1]); return true; });
-    take(/\s(?:in the |this )?(morning|afternoon|evening|tonight)(?=\s)/i, m => { const w = m[1].toLowerCase(); part = w === "tonight" ? "evening" : w; if (w === "tonight") due = t; return true; });
+    if (event) take(/\stonight(?=\s)/i, () => { due = t; return true; });
+    else take(/\s(?:in the |this )?(morning|afternoon|evening|tonight)(?=\s)/i, m => { const w = m[1].toLowerCase(); part = w === "tonight" ? "evening" : w; if (w === "tonight") due = t; return true; });
     take(/\s(?:on |by |due )?(?:today|tdy)(?=\s)/i, () => { due = t; return true; });
     take(/\s(?:on |by |due )?(?:tomorrow|tmrw|tmr|tomorow)(?=\s)/i, () => { due = addDays(t, 1); return true; });
-    take(/\s(?:anytime|someday|no date)(?=\s)/i, () => { due = null; return true; });
+    if (!event) take(/\s(?:anytime|someday|no date)(?=\s)/i, () => { due = null; return true; });
     take(/\snext week(?=\s)/i, () => { due = addDays(weekStart(t), 7); return true; });
     take(/\sin (\d{1,3}) days?(?=\s)/i, m => { due = addDays(t, Number(m[1])); return true; });
     take(/\s(?:on |by |due )?(next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/i, m => { due = nextWd(WDAYS.indexOf(m[2].toLowerCase()), !!m[1]); return true; });
     // Short day names only count after "on", "by", "due" or "next", so "Sun cream" stays a title.
     take(/\s(?:on|by|due|next) (sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?=\s)/i, m => { due = nextWd(WDAYS.findIndex(w => w.startsWith(m[1].toLowerCase().slice(0, 3))), /next/i.test(m[0])); return true; });
     take(/\s(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)\s*$/i, m => { if (!text.trim().includes(" ")) return false; due = nextWd(WDAYS.findIndex(w => w.startsWith(m[1].toLowerCase().slice(0, 3))), false); return true; });
+    // In an event the time, place and people often follow the day: "Dinner sat with Sam".
+    if (event) take(/(\S)\s(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?=\s)/i, m => { due = nextWd(WDAYS.findIndex(w => w.startsWith(m[2].toLowerCase().slice(0, 3))), false); return m[1] + " "; });
     take(/\s(?:on |by |due )?(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*(?=\s)/i, m => dayMonth(m[1], m[2]));
     take(/\s(?:on |by |due )?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]* (\d{1,2})(?=\s)/i, m => dayMonth(m[2], m[1]));
     const title = text.replace(/\s+/g, " ").trim() || String(raw || "").trim();
@@ -1185,7 +1231,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   function taskRow(t, opts = {}) {
     const t0 = today();
     const overdue = !t.done && t.due && t.due < t0;
-    const when = t.due ? (overdue ? `from ${parse(t.due).toLocaleDateString(undefined, { weekday: "short" })}` : t.due === t0 ? (opts.manage ? "Today" : "") : fmtDay(t.due)) : "Anytime";
+    const when = opts.noWhen ? "" : t.due ? (overdue ? `from ${parse(t.due).toLocaleDateString(undefined, { weekday: "short" })}` : t.due === t0 ? (opts.manage ? "Today" : "") : fmtDay(t.due)) : "Anytime";
     const hi = t.priority === 1 && !t.done ? `<span class="stat hi">High</span>` : "";
     const pop = ui.pop === `t:${t.id}` ? "pop" : "";
     const sub = opts.manage && t.goalId ? `<div class="sub">${goalChip(t.goalId, amtTag(t))}</div>` : "";
@@ -1383,6 +1429,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     let h = safariNote();
     if (ui.restoredMsg) { h += `<p class="note"><span>${esc(ui.restoredMsg)}</span></p>`; ui.restoredMsg = ""; }
     h += `<div class="hello" role="status"><p>${past ? `Done on ${fmtDay(d)}` : "Done today"}<b>${total ? `${done} of ${total}` : "0"}</b>${small}</p></div>`;
+    if (!past) h += reminderNotes();
     const cs = !past && checkStatus();
     if (cs && cs.done && uiPrefs.checkSeen !== cs.start) h += `<p class="note"><span>Your 14-day check is finished: opened on ${cs.opens} days, goal progress on ${cs.goal}. See More for details.</span><button type="button" class="mini" data-act="seenCheck" style="min-height:32px;padding:4px 8px">OK</button></p>`;
     if (!past && exportDue()) h += `<p class="note"><span>It's been a week since your data was last exported. A copy in Notes or Files keeps it safe if this phone loses it.</span><span style="display:flex;gap:4px"><button type="button" class="mini" data-act="goExport" style="min-height:32px;padding:4px 8px">Export</button><button type="button" class="mini muted" data-act="snoozeExport" style="min-height:32px;padding:4px 8px">Later</button></span></p>`;
@@ -1390,6 +1437,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     h += dayStrip(d);
     if (past) h += `<p class="note"><span>Logging habits for <b>${fmtDay(d)}</b>.</span><button type="button" class="mini" data-act="pickDay" data-day="${t}" style="min-height:32px;padding:4px 8px">Back to today</button></p>`;
     if (goals.length && !past) h += goalStrip(goals);
+    if (!focus) h += todayEvents(d);
     if (focus) h += `<p class="focusbar"><span>Showing <b>${esc(goalById(focus).name)}</b> only</span><button type="button" class="mini" data-act="focusGoal" data-id="${focus}">Show all</button></p>`;
     // A habit is finished for the day when it's done, resting, or its count for the period is already met.
     const finished = x => { const l = logOf(x, d); return l === "done" || l === "rest" || !countsOn(x, d); };
@@ -1416,7 +1464,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       h += `<div class="list">${grp.map(i => i.row()).join("")}</div>`;
       groups++;
     }
-    if (!open.length) h += `<div class="list" style="margin-top:16px"><div class="empty">${items.length ? "Everything is done." : past ? "Nothing was scheduled that day." : "Nothing planned yet. Add a task below, or a habit in Habits."}</div></div>`;
+    if (!open.length) h += `<div class="list" style="margin-top:16px"><div class="empty">${items.length ? "Everything is done." : past ? "Nothing was scheduled that day." : evOn(d).length ? "No tasks or habits today." : "Nothing planned yet. Add a task below, or a habit in Habits."}</div></div>`;
     if (fin.length) {
       h += `<button type="button" class="fold" data-act="toggleDone" aria-expanded="${!!ui.showDone}">Done (${fin.length}) ${ui.showDone ? "⌃" : "›"}</button>`;
       if (ui.showDone) h += `<div class="list">${fin.map(i => i.row()).join("")}</div>`;
@@ -1605,11 +1653,163 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       ${partSelect(t.part, "t-part")}
       ${formBtns(e ? "Save task" : "Create task", e ? `${!t.done ? `<button type="button" class="btn ghost" data-act="moveTomorrow" data-id="${t.id}">Move to tomorrow</button>` : ""}<button type="button" class="btn ghost" style="color:var(--warn)" data-act="askDeleteTask" data-id="${t.id}">Delete</button>` : "")}</form>`;
   }
-  const TV_KEYS = ["shop", "crave", "pack"];
+
+  // ---------- Events and calendar ----------
+  // Events are things that happen on a day, not things to tick off, so they never count in Today's total.
+  const evs = () => { S.events ||= { list: [] }; return S.events; };
+  const evList = () => S.events?.list || [];
+  const evById = id => evList().find(e => e.id === id);
+  const evEnd = e => e.days ? addDays(e.day, e.days - 1) : e.day;
+  const evOn = k => evList().filter(e => e.day <= k && k <= evEnd(e)).sort((a, b) => { const x = a.day === k && a.at || "", y = b.day === k && b.at || ""; return x < y ? -1 : x > y ? 1 : a.pr - b.pr; });
+  const evNext = (from, n) => evList().filter(e => e.day > from).sort((a, b) => (a.day + (a.at || "")) < (b.day + (b.at || "")) ? -1 : 1).slice(0, n);
+  const clock = at => { const [h, m] = at.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
+  const durTxt = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ""}`;
+  const evStart = e => { const d = parse(e.day), [h, m] = (e.at || "00:00").split(":").map(Number); d.setHours(h, m, 0, 0); return d; };
+  // Over: an hour after it starts if no duration was given; events without a time last the whole day.
+  const evOver = e => { if (e.days || !e.at) return evEnd(e) < today(); const d = evStart(e); d.setMinutes(d.getMinutes() + (e.mins || 60)); return d <= new Date(); };
+  const evRemindAt = e => { const d = evStart(e); if (!e.at) d.setHours(9); d.setMinutes(d.getMinutes() - e.remind); return d; };
+  const REMINDS = [[0, "When it starts"], [10, "10 min before"], [30, "30 min before"], [60, "1 hour before"], [120, "2 hours before"], [1440, "1 day before"], [2880, "2 days before"], [10080, "1 week before"]];
+  const remindTxt = n => (REMINDS.find(([k]) => k === n) || [0, durTxt(n) + " before"])[1];
+
+  function evRow(e, k, opts = {}) {
+    const end = evEnd(e), dayN = e.days ? daysBetween(e.day, k) + 1 : 0;
+    const when = opts.date ? shortDay(e.day) : e.at && k === e.day ? clock(e.at) : e.days ? `Day ${dayN}/${e.days}` : "All day";
+    const sub = [opts.date ? parse(e.day).toLocaleDateString(undefined, { weekday: "short" }) + (e.at ? " " + clock(e.at) : "") : "", e.days ? `${e.days} days${opts.date ? "" : ` · until ${fmtDay(end)}`}` : e.mins ? durTxt(e.mins) : "", e.where ? esc(e.where) : "", e.who ? `with ${esc(e.who)}` : ""].filter(Boolean);
+    const over = evOver(e);
+    return `<div class="row slim evrow${over ? " over" : ""}"><button type="button" class="rowmain" data-act="openForm" data-form="event:${e.id}" aria-label="${esc(e.title)}, ${opts.date ? fmtDay(e.day) + " " : ""}${when}. Open to change.">
+      <span class="evt">${when}</span><span class="main"><span class="title">${esc(e.title)}</span>${sub.length ? `<span class="sub"><span>${sub.join(" · ")}</span></span>` : ""}</span>
+      ${e.pr === 1 && !over ? '<span class="stat hi">High</span>' : ""}</button></div>`;
+  }
+  // On Today: that day's events, or a one-line look at the next one within two weeks.
+  function todayEvents(d) {
+    const L = evOn(d), t = today();
+    if (L.length) return `<h2 class="ghead evhead">Events<button type="button" class="mini" data-act="goCal" data-id="${d}">Calendar</button></h2><div class="list">${L.map(e => evRow(e, d)).join("")}</div>`;
+    const nx = d === t && evNext(t, 1)[0];
+    if (!nx || nx.day > addDays(t, 14)) return "";
+    return `<div class="peek evpeek"><span>Next: <b>${esc(nx.title)}</b>, ${nx.day === addDays(t, 1) ? "tomorrow" : fmtDay(nx.day)}${nx.at ? " " + clock(nx.at) : ""}</span><button type="button" class="mini" data-act="goCal" data-id="${nx.day}">See</button></div>`;
+  }
+  // Reminders inside the app. A web app can't wake the phone, so these only show while Ascend is open.
+  const remindKey = e => `${e.id}|${e.day}|${e.at || ""}|${e.remind}`;
+  const dueReminders = () => { const now = new Date(), seen = uiPrefs.evSeen || []; return evList().filter(e => e.remind != null && !evOver(e) && evRemindAt(e) <= now && !seen.includes(remindKey(e))); };
+  function reminderNotes() {
+    const t = today();
+    return dueReminders().map(e => `<p class="note" role="status"><span>Reminder: <b>${esc(e.title)}</b>, ${e.day === t ? "today" : e.day === addDays(t, 1) ? "tomorrow" : e.day < t ? "on now" : fmtDay(e.day)}${e.at && e.day >= t ? " at " + clock(e.at) : ""}${e.where ? ", " + esc(e.where) : ""}</span><button type="button" class="mini" data-act="evSeen" data-id="${e.id}">OK</button></p>`).join("");
+  }
+
+  // "Dinner sat 7pm 2h with Sam @ Jewel" -> title, day, time, duration, people, place.
+  function parseEvent(raw, defDay) {
+    let s = " " + String(raw || "").trim() + " ", at = null, mins = null, days = null, who = "", where = "";
+    const take = (re, fn) => { s = s.replace(re, (...m) => fn(m) ? " " : m[0]); };
+    const hm = (h, m, ap) => { h = Number(h); m = Number(m || 0); if (m > 59 || (ap ? h < 1 || h > 12 : h > 23)) return null; if (ap) h = h % 12 + (/p/i.test(ap) ? 12 : 0); return h * 60 + m; };
+    const txt = n => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+    const span = (a, b) => { if (a == null || b == null) return false; at = txt(a); mins = (b - a + 1440) % 1440 || null; return true; };
+    take(/\s(?:from )?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?\s?(?:-|–|to)\s?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)(?=\s)/i, m => { let a = hm(m[1], m[2], m[3] || m[6]); const b = hm(m[4], m[5], m[6]); if (!m[3] && a > b) a = hm(m[1], m[2], /p/i.test(m[6]) ? "am" : "pm"); return span(a, b); });
+    if (!at) take(/\s(?:from )?(\d{1,2}):(\d{2})\s?(?:-|–|to)\s?(\d{1,2}):(\d{2})(?=\s)/i, m => span(hm(m[1], m[2]), hm(m[3], m[4])));
+    if (!at) take(/\s(?:at )?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)(?=\s)/i, m => { const a = hm(m[1], m[2], m[3]); if (a == null) return false; at = txt(a); return true; });
+    if (!at) take(/\s(?:at )?(\d{1,2}):(\d{2})(?=\s)/, m => { const a = hm(m[1], m[2]); if (a == null) return false; at = txt(a); return true; });
+    if (!at) take(/\s(?:at )?(\d{2})(\d{2})\s?(?:h|hrs)(?=\s)/i, m => { const a = hm(m[1], m[2]); if (a == null) return false; at = txt(a); return true; });
+    if (!mins) take(/\s(?:for )?(\d{1,2}(?:\.\d+)?)\s?(?:h|hrs?|hours?)(?:\s?(\d{1,2})\s?(?:m|mins?|minutes?)|(\d{2}))?(?=\s)/i, m => { const n = Math.round(Number(m[1]) * 60) + Number(m[2] || m[3] || 0); if (n < 1 || n > 1440) return false; mins = n; return true; });
+    if (!mins) take(/\s(?:for )?(\d{1,3})\s?(?:mins?|minutes?|m)(?=\s)/i, m => { const n = Number(m[1]); if (n < 1) return false; mins = n; return true; });
+    take(/\sfor (\d{1,2}) days(?=\s)/i, m => { const n = Number(m[1]); if (n < 2 || n > 60) return false; days = n; mins = null; return true; });
+    const q = parseQuick(s.trim(), defDay, true); s = " " + q.title + " ";
+    take(/\s@\s?([^@]+?)(?=\s(?:with|w\/)\s|\s*$)/i, m => { where = m[1].trim(); return true; });
+    take(/\s(?:with|w\/)\s+(.+?)(?=\s@|\sat\s+[A-Z0-9]|\s*$)/, m => { who = m[1].trim(); return true; });
+    if (!where) take(/\sat\s+([A-Z0-9].*?)(?=\s*$)/, m => { where = m[1].trim(); return true; });
+    const title = s.replace(/\s+/g, " ").trim();
+    return { title: (title || String(raw || "").trim()).slice(0, 80), day: q.due || defDay, pr: q.priority, ...(at ? { at } : {}), ...(mins ? { mins } : {}), ...(days ? { days } : {}), ...(who ? { who: who.slice(0, 120) } : {}), ...(where ? { where: where.slice(0, 120) } : {}) };
+  }
+  const evChips = q => [fmtDay(q.day), q.at ? clock(q.at) : "", q.days ? `${q.days} days` : q.mins ? durTxt(q.mins) : "", q.where ? esc(q.where) : "", q.who ? "with " + esc(q.who) : "", q.pr === 1 ? "High" : q.pr === 3 ? "Low" : ""].filter(Boolean).map(x => `<span class="chip">${x}</span>`).join("");
+
+  const calDay = () => ui.cd || today();
+  const calMonthOf = () => ui.cm || calDay().slice(0, 7);
+  const monthShift = (ym, n) => { const [y, m] = ym.split("-").map(Number); return dk(new Date(y, m - 1 + n, 1, 12)).slice(0, 7); };
+  const tasksOn = k => S.tasks.filter(x => !x.dropped && x.due === k).sort((a, b) => !!a.done - !!b.done || a.priority - b.priority);
+  // One square per day: a filled dot per event (red when it's high importance), a hollow dot when tasks are due.
+  function calCell(k, sel, act = "calPick") {
+    const E = evOn(k), T = tasksOn(k).filter(x => !x.done).length;
+    const say = [E.length ? `${E.length} event${E.length === 1 ? "" : "s"}` : "", T ? `${T} task${T === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ") || "nothing planned";
+    return `<button type="button" class="${k === today() ? "now " : ""}${[0, 6].includes(weekday(k)) ? "we" : ""}" data-act="${act}" data-id="${k}" aria-pressed="${k === sel}" aria-label="${fmtDay(k)}, ${say}">${parse(k).getDate()}<span class="cm" aria-hidden="true">${E.slice(0, 3).map(e => `<i class="${e.pr === 1 ? "hi" : ""}"></i>`).join("")}${T ? '<i class="tk"></i>' : ""}</span></button>`;
+  }
+  function monthGrid(ym, sel) {
+    let g = [1, 2, 3, 4, 5, 6, 0].map(i => `<span class="h" aria-hidden="true">${DAY_LETTERS[i]}</span>`).join("");
+    for (let i = 0; i < (weekday(ym + "-01") + 6) % 7; i++) g += "<span></span>";
+    for (let k = ym + "-01"; k.slice(0, 7) === ym; k = addDays(k, 1)) g += calCell(k, sel);
+    return `<div class="mcal">${g}</div>`;
+  }
+  function dayPanel(k) {
+    const E = evOn(k), T = tasksOn(k);
+    let h = `<h2>${k === today() ? "Today, " + shortDay(k) : fmtDay(k)}</h2>`;
+    h += E.length || T.length ? `<div class="list">${E.map(e => evRow(e, k)).join("")}${T.map(x => taskRow(x, { noWhen: true })).join("")}</div>` : `<div class="list"><div class="empty">Nothing on this day yet.</div></div>`;
+    return h + `<form class="add" data-form="eventquick"><div style="display:flex;gap:8px"><label for="eq" style="flex:1"><span class="sr" hidden>Add an event on ${fmtDay(k)}</span><input id="eq" name="q" placeholder="Dinner 7pm 2h with Sam" maxlength="200" autocomplete="off" enterkeyhint="done" data-evparse></label><button class="btn" type="submit" aria-label="Add event">Add</button></div><div class="parse" id="eq-parse" style="margin-top:8px" aria-live="polite"></div></form>`;
+  }
+  function renderCal() {
+    const ym = calMonthOf(), sel = calDay(), t = today();
+    const M = evList().filter(e => e.day <= ym + "-31" && evEnd(e) >= ym + "-01"), mins = M.reduce((n, e) => n + (e.day.slice(0, 7) === ym && e.mins || 0), 0);
+    const title = parse(ym + "-01").toLocaleDateString(undefined, { month: "long", ...(ym.slice(0, 4) === t.slice(0, 4) ? {} : { year: "numeric" }) });
+    let h = `<div class="card mcard"><div class="mhead"><div><b class="kv">${title}</b><span class="hint">${M.length ? `${M.length} event${M.length === 1 ? "" : "s"}${mins ? ` · ${durTxt(mins)} planned` : ""}` : "No events yet"}</span></div>
+      ${ym !== t.slice(0, 7) || sel !== t ? `<button type="button" class="mini" data-act="calPick" data-id="${t}">Today</button>` : ""}<button type="button" class="mini mnav" data-act="calMove" data-id="${monthShift(ym, -1)}" aria-label="Previous month">‹</button><button type="button" class="mini mnav" data-act="calMove" data-id="${monthShift(ym, 1)}" aria-label="Next month">›</button></div>
+      ${monthGrid(ym, sel)}<p class="mkey" aria-hidden="true"><span><i></i>Event</span><span><i class="hi"></i>High importance</span><span><i class="tk"></i>Task due</span></p></div>`;
+    h += dayPanel(sel) + confirmBox();
+    const nx = evNext(sel > t ? sel : t, 5);
+    if (nx.length) h += `<h2>Coming up</h2><div class="list">${nx.map(e => evRow(e, e.day, { date: true })).join("")}</div>`;
+    return h;
+  }
+
+  function eventForm(e) {
+    const d = ui.draft || {}, isNew = !e;
+    e = e || { title: "", day: tab === "tasks" && uiPrefs.tv === "cal" ? calDay() : viewDay(), pr: 2, ...(d.ev || {}) };
+    const len = e.days ? "d" + e.days : e.mins ? "m" + e.mins : "";
+    const lens = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720].map(n => ["m" + n, durTxt(n)]).concat([2, 3, 4, 5, 6, 7, 10, 14].map(n => ["d" + n, `${n} days`]));
+    if (len && !lens.some(([k]) => k === len)) lens.unshift([len, e.days ? `${e.days} days` : durTxt(e.mins)]);
+    const rem = REMINDS.slice(); if (e.remind != null && !rem.some(([k]) => k === e.remind)) rem.push([e.remind, remindTxt(e.remind)]);
+    return `<h2>${isNew ? "New event" : "Edit event"}</h2><form class="card" data-form="event" ${isNew ? "data-autofocus" : `data-id="${e.id}"`}>
+      <label for="ev-t">Event<input id="ev-t" name="title" value="${esc(e.title)}" maxlength="80" autocomplete="off" required placeholder="e.g. Dinner, Church, Book out"></label>
+      <div class="two-col"><label for="ev-d">Day<input id="ev-d" name="day" type="date" required value="${esc(e.day)}"></label><label for="ev-a">Starts (optional)<input id="ev-a" name="at" type="time" value="${esc(e.at || "")}"></label></div>
+      <label for="ev-l">Duration (optional)<select id="ev-l" name="len"><option value="">Not set</option>${lens.map(([k, n]) => `<option value="${k}" ${k === len ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <div class="two-col"><label for="ev-w">With (optional)<input id="ev-w" name="who" value="${esc(e.who || "")}" maxlength="120" autocomplete="off" placeholder="Sam, Joy"></label><label for="ev-p">Where (optional)<input id="ev-p" name="where" value="${esc(e.where || "")}" maxlength="120" autocomplete="off" placeholder="Jewel"></label></div>
+      ${priorityPicker(e.pr, "ev-pr").replace(">Priority<", ">Importance<")}
+      <label for="ev-r">Reminder (optional)<select id="ev-r" name="remind"><option value="">None</option>${rem.map(([k, n]) => `<option value="${k}" ${k === e.remind ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <p class="hint">Ascend can only remind you while it's open. For an alert on your lock screen, add the event to your phone's calendar after saving. With no start time, the reminder counts from 9 am.</p>
+      ${formBtns(isNew ? "Add event" : "Save event", isNew ? "" : `<button type="submit" class="btn ghost" name="tocal">Save and add to phone calendar</button><button type="button" class="btn ghost" style="color:var(--warn)" data-act="evDel" data-id="${e.id}">Delete</button>`)}</form>`;
+  }
+
+  // ---------- Handing an event to the phone's calendar, which can alert you when Ascend is closed ----------
+  // Times are written without a time zone, so 7 pm stays 7 pm on the phone's clock.
+  const icsStamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  function evSpan(e) {
+    if (e.days || !e.at) return { allDay: true, a: e.day.replace(/-/g, ""), b: addDays(evEnd(e), 1).replace(/-/g, "") };
+    const s = evStart(e), f = evStart(e); f.setMinutes(f.getMinutes() + (e.mins || 60));
+    return { allDay: false, a: icsStamp(s), b: icsStamp(f) };
+  }
+  function icsText(e) {
+    const x = v => String(v).replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n"), sp = evSpan(e), u = new Date();
+    // Calendar files allow at most 75 bytes per line; longer lines continue on the next one after a space.
+    const fold = l => { const enc = new TextEncoder(); let out = "", n = 0; for (const c of l) { const b = enc.encode(c).length; if (n + b > 74) { out += "\r\n "; n = 1; } out += c; n += b; } return out; };
+    const dt = sp.allDay ? ";VALUE=DATE:" : ":", off = e.remind == null ? null : (sp.allDay ? (e.at ? Number(e.at.slice(0, 2)) * 60 + Number(e.at.slice(3)) : 540) : 0) - e.remind;
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ascend//Ascend web//EN", "METHOD:PUBLISH", "BEGIN:VEVENT", `UID:${e.id}@ascend-web`, `DTSTAMP:${u.toISOString().replace(/[-:]|\.\d+/g, "")}`,
+      `DTSTART${dt}${sp.a}`, `DTEND${dt}${sp.b}`, `SUMMARY:${x(e.title)}`, e.where ? `LOCATION:${x(e.where)}` : "", e.who ? `DESCRIPTION:${x("With " + e.who)}` : "", e.pr === 1 ? "PRIORITY:1" : e.pr === 3 ? "PRIORITY:9" : "",
+      ...(off == null ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(e.title)}`, `TRIGGER:${off < 0 ? "-" : ""}PT${Math.abs(off)}M`, "END:VALARM"]), "END:VEVENT", "END:VCALENDAR"].filter(Boolean).map(fold).join("\r\n") + "\r\n";
+  }
+  function gcalUrl(e) {
+    const sp = evSpan(e), q = new URLSearchParams({ action: "TEMPLATE", text: e.title, dates: `${sp.a}/${sp.b}` });
+    if (e.where) q.set("location", e.where); if (e.who) q.set("details", "With " + e.who);
+    if (!sp.allDay) q.set("ctz", Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return "https://calendar.google.com/calendar/render?" + q;
+  }
+  function evCalSheet(e) {
+    // iPhone opens a calendar file straight from the link; elsewhere it's saved as a file.
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+    return `<h2>Add to phone calendar</h2><div class="card"><p class="hint" style="color:var(--ink)"><b>${esc(e.title)}</b>, ${fmtDay(e.day)}${e.at ? " " + clock(e.at) : ""}${e.remind != null ? `, reminder ${remindTxt(e.remind).toLowerCase()}` : ""}</p>
+      <p class="hint">Your calendar app can alert you when Ascend is closed. This adds a copy: if you change or delete the event here later, change it there too.</p>
+      <div class="btns evlinks"><a class="btn" id="ev-ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(icsText(e)).replace(/'/g, "%27")}" ${ios ? 'target="_self"' : 'download="event.ics"'}>iPhone Calendar</a><a class="btn ghost" id="ev-gcal" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">Google Calendar</a><button type="button" class="btn ghost" data-act="closeForm">Done</button></div>
+      <p class="hint">Google Calendar uses its own default reminder, not the one you picked here.</p></div>`;
+  }
+
+  const TV_KEYS = ["cal", "shop", "crave", "pack"];
   function renderTasks() {
     const tv = TV_KEYS.includes(uiPrefs.tv) ? uiPrefs.tv : "todo";
-    const seg = `<div class="seg tvseg" role="group" aria-label="To do, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ["shop", "Shop"], ["crave", "Cravings"], ["pack", "Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
-    return seg + (tv === "shop" ? renderShop() : tv === "crave" ? renderCrave() : tv === "pack" ? renderPack() : renderTodo());
+    const seg = `<div class="seg tvseg" role="group" aria-label="To do, calendar, shopping, cravings or packing" style="margin-top:4px">${[["todo", "To do"], ["cal", "Calendar"], ["shop", "Shop"], ["crave", "Cravings"], ["pack", "Packing"]].map(([k, n]) => `<button type="button" data-act="tasksView" data-id="${k}" aria-pressed="${tv === k}">${n}</button>`).join("")}</div>`;
+    return seg + (tv === "cal" ? renderCal() : tv === "shop" ? renderShop() : tv === "crave" ? renderCrave() : tv === "pack" ? renderPack() : renderTodo());
   }
   function renderTodo() {
     const open = S.tasks.filter(t => !t.dropped && !t.done).sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : a.priority - b.priority);
@@ -1682,7 +1882,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       ${priorityPicker(2, "qa2-pr")}
       <p class="hint">Or just type it: tomorrow, fri, 3 dec, morning, ! for high priority, # plus a goal's name to link it.</p>
       <div class="btns"><button class="btn" type="submit">Add task</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button></div>
-      <div class="moreadd"><button type="button" class="mini" data-act="openForm" data-form="habit" data-carry="1">＋ New habit</button><button type="button" class="mini" data-act="openForm" data-form="goal" data-carry="1">＋ New goal</button><button type="button" class="mini muted" data-act="openForm" data-form="task" data-carry="1">Task with all options</button></div>
+      <div class="moreadd"><button type="button" class="mini" data-act="openForm" data-form="habit" data-carry="1">＋ New habit</button><button type="button" class="mini" data-act="openForm" data-form="goal" data-carry="1">＋ New goal</button><button type="button" class="mini" data-act="openForm" data-form="event" data-carry="1">＋ New event</button><button type="button" class="mini muted" data-act="openForm" data-form="task" data-carry="1">Task with all options</button></div>
     </form>`;
   }
   function sheetBody() {
@@ -1695,8 +1895,9 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       : kind === "habit" ? (id ? (h ? `<h2>Edit habit</h2>${habitForm(h)}` : "") : habitForm(null))
       : kind === "task" ? (id ? (t ? taskForm(t) : "") : taskForm(null))
       : kind === "item" ? (id ? (shopItem(id) ? itemForm(shopItem(id)) : "") : itemForm(null, ui.itemKind)) : kind === "count" ? countForm() : kind === "trip" ? tripForm() : kind === "crave" ? (id ? (S.cravings?.list.find(c => c.id === id) ? craveForm(S.cravings.list.find(c => c.id === id)) : "") : craveForm(null)) : kind === "wish" ? (id ? (wishItem(id) ? wishForm(wishItem(id)) : "") : wishForm(null))
-      : kind === "plist" ? (id ? (packList(id) ? packListForm(packList(id)) : "") : packListForm(null)) : kind === "pitem" ? (id ? (packItem(id) ? packItemForm(packItem(id)) : "") : packCur() ? packItemForm(null) : "") : "";
-    return html ? { key: "f:" + f, label: { add: "Add", goal: "Goal", log: "Log progress", habit: "Habit", task: "Task", item: "Shopping item", count: "Count stock", trip: "Finish shop", crave: "Craving", wish: "Wishlist item", plist: "Packing list", pitem: "Packing item" }[kind], html } : null;
+      : kind === "plist" ? (id ? (packList(id) ? packListForm(packList(id)) : "") : packListForm(null)) : kind === "pitem" ? (id ? (packItem(id) ? packItemForm(packItem(id)) : "") : packCur() ? packItemForm(null) : "")
+      : kind === "event" ? (id ? (evById(id) ? eventForm(evById(id)) : "") : eventForm(null)) : kind === "evcal" ? (evById(id) ? evCalSheet(evById(id)) : "") : "";
+    return html ? { key: "f:" + f, label: { add: "Add", goal: "Goal", log: "Log progress", habit: "Habit", task: "Task", item: "Shopping item", count: "Count stock", trip: "Finish shop", crave: "Craving", wish: "Wishlist item", plist: "Packing list", pitem: "Packing item", event: "Event", evcal: "Add to phone calendar" }[kind], html } : null;
   }
   function renderSheet() {
     const box = document.getElementById("sheet"), b = sheetBody();
@@ -1719,6 +1920,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     // Typing a date or "!" moves the pickers; a pill you tapped stays until you type a different date or priority.
     if (pickers) { const prev = form._q || { due: today(), priority: 2 }; if (prev.due !== q.due) setDue(form, q.due); if (prev.priority !== q.priority) setPr(form, q.priority); form._q = q; }
   });
+
+  document.addEventListener("input", e => { if (e.target.matches("[data-evparse]")) document.getElementById(e.target.id + "-parse").innerHTML = e.target.value.trim() ? evChips(parseEvent(e.target.value, calDay())) : ""; });
 
   const TITLES = { today: ["Today", "Ascend"], goals: ["The big picture", "Goals"], habits: ["Small steps", "Habits"], tasks: ["To do", "Tasks"], more: ["Settings", "More"] };
   function renderGh() {
@@ -2619,9 +2822,11 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     if (craving) { document.getElementById("eyebrow").textContent = "Day by day"; document.getElementById("heading").textContent = "Cravings"; }
     const packing = tab === "tasks" && uiPrefs.tv === "pack";
     if (packing) { document.getElementById("eyebrow").textContent = "Trips and outings"; document.getElementById("heading").textContent = "Packing"; }
+    const caling = tab === "tasks" && uiPrefs.tv === "cal";
+    if (caling) { document.getElementById("eyebrow").textContent = "Events and tasks"; document.getElementById("heading").textContent = "Calendar"; }
     const fab = document.getElementById("fab");
     const wishing = shopping && ui.shopView === "wish";
-    fab.dataset.form = wishing ? "wish" : shopping ? "item" : craving ? "crave" : packing ? (packCur() ? "pitem" : "plist") : "add"; fab.setAttribute("aria-label", wishing ? "Add to your wishlist" : shopping ? "Add a shopping item" : craving ? "Log a craving" : packing ? (packCur() ? "Add a packing item" : "New packing list") : "Add a task, habit or goal");
+    fab.dataset.form = caling ? "event" : wishing ? "wish" : shopping ? "item" : craving ? "crave" : packing ? (packCur() ? "pitem" : "plist") : "add"; fab.setAttribute("aria-label", caling ? "New event" : wishing ? "Add to your wishlist" : shopping ? "Add a shopping item" : craving ? "Log a craving" : packing ? (packCur() ? "Add a packing item" : "New packing list") : "Add a task, habit or goal");
     const before = wishBefore();
     view.innerHTML = { today: renderToday, goals: renderGoals, habits: renderHabits, tasks: renderTasks, more: renderMore }[tab]();
     ui.pop = null;
@@ -2698,6 +2903,11 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
 
   const actions = {
     tasksView(id) { uiPrefs.tv = TV_KEYS.includes(id) ? id : "todo"; saveUiPrefs(); ui.confirm = null; window.scrollTo(0, 0); },
+    goCal(id) { tab = "tasks"; uiPrefs.tv = "cal"; saveUiPrefs(); ui.cd = id; ui.cm = null; window.scrollTo(0, 0); },
+    calPick(id) { ui.cd = id; ui.cm = null; },
+    calMove(ym) { ui.cm = ym; },
+    evSeen(id) { const e = evById(id); if (!e) return; uiPrefs.evSeen = [...(uiPrefs.evSeen || []).slice(-49), remindKey(e)]; saveUiPrefs(); },
+    evDel(id) { const L = evList(), n = L.findIndex(x => x.id === id); if (n < 0) return; const [e] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(e.title)}`, () => { evs().list.splice(n, 0, e); save(); }); },
     shopView(id) { ui.shopView = id; ui.confirm = null; },
     spendPer(id) { ui.spendPer = id; },
     goShop() { tab = "tasks"; uiPrefs.tv = "shop"; saveUiPrefs(); ui.shopView = "list"; window.scrollTo(0, 0); },
@@ -2842,7 +3052,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       const raw = el.dataset.carry ? (document.getElementById("qa2")?.value || "").trim() : "";
       if (raw) {
         const f = el.closest("form"), q = parseQuick(raw, today());
-        ui.draft = el.dataset.form === "task" ? { title: q.title, due: f?.elements.due ? (f.elements.due.value || null) : q.due, priority: Number(f?.elements.priority?.value) || q.priority, goalId: q.goalId, amount: q.amount ?? 1, part: q.part } : { name: raw };
+        ui.draft = el.dataset.form === "event" ? { ev: { ...parseEvent(raw, f?.elements.due?.value || today()), pr: Number(f?.elements.priority?.value) || q.priority } } : el.dataset.form === "task" ? { title: q.title, due: f?.elements.due ? (f.elements.due.value || null) : q.due, priority: Number(f?.elements.priority?.value) || q.priority, goalId: q.goalId, amount: q.amount ?? 1, part: q.part } : { name: raw };
       }
       ui.form = el.dataset.form; draftDays = []; ui.itemKind = el.dataset.kind || null;
     },
@@ -2994,7 +3204,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   document.addEventListener("click", e => { if (held && e.target.closest("[data-hold]")) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   document.addEventListener("submit", e => {
     e.preventDefault();
-    const f = e.target, fd = new FormData(f), kind = f.dataset.form;
+    const f = e.target, fd = new FormData(f), kind = f.dataset.form, pressed = e.submitter?.name;
     const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : d; };
     if (kind === "report") {
       const text = String(fd.get("text") || "").trim(); if (!text) return;
@@ -3021,6 +3231,35 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       const when = !x.due ? "with no date" : x.due === today() ? "for today" : x.due === addDays(today(), 1) ? "for tomorrow" : "for " + fmtDay(x.due);
       toast(`Added ${when}`, () => { S.tasks = S.tasks.filter(y => y.id !== x.id); save(); });
       if (!fromSheet) document.getElementById("qa")?.focus();
+      return;
+    }
+    if (kind === "eventquick") {
+      const raw = String(fd.get("q") || "").trim(); if (!raw) return;
+      const e = { id: uid(), ...parseEvent(raw, calDay()) }, was = ui.cd;
+      evs().list.push(e); S.started = true; ui.cd = e.day; ui.cm = null; save(); render();
+      toast(`Added ${esc(e.title)} on ${fmtDay(e.day)}`, () => { S.events.list = evList().filter(x => x !== e); ui.cd = was; save(); });
+      return;
+    }
+    if (kind === "event") {
+      const title = String(fd.get("title") || "").trim().slice(0, 80), day = String(fd.get("day") || "");
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+      const id = f.dataset.id, old = id && evById(id);
+      if (id && !old) { ui.form = null; render(); return; }
+      const e = old || { id: uid() };
+      e.title = title; e.day = day; e.pr = [1, 2, 3].includes(Number(fd.get("priority"))) ? Number(fd.get("priority")) : 2;
+      const set = (k, v) => { if (v) e[k] = v; else delete e[k]; };
+      const at = String(fd.get("at") || "").slice(0, 5), len = String(fd.get("len") || ""), rm = String(fd.get("remind") ?? "");
+      set("at", /^\d{2}:\d{2}$/.test(at) && at);
+      set("days", len[0] === "d" && Number(len.slice(1))); set("mins", len[0] === "m" && Number(len.slice(1)));
+      set("who", String(fd.get("who") || "").trim().slice(0, 120)); set("where", String(fd.get("where") || "").trim().slice(0, 120));
+      const hadRemind = old ? old.remind : undefined;
+      if (rm === "") delete e.remind; else e.remind = Number(rm);
+      if (!old) evs().list.push(e);
+      S.started = true; ui.draft = null; if (tab === "tasks") { ui.cd = day; ui.cm = null; }
+      // A new reminder leads straight to the calendar step, because Ascend can't alert you while it's closed.
+      ui.form = pressed === "tocal" || e.remind != null && e.remind !== hadRemind && !evOver(e) ? "evcal:" + e.id : null;
+      save(); render();
+      if (!ui.form) toast(old ? "Saved" : `Added ${esc(title)} on ${fmtDay(day)}`);
       return;
     }
     if (kind === "cravequick") {
