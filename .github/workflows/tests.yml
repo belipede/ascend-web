@@ -47,6 +47,8 @@ jobs:
         run: node tests/packing.js "$RUNNER_TEMP/old.html"
       - name: Task pickers, goal steps, Goals tab
         run: node tests/goals-tasks.js "$RUNNER_TEMP/old.html"
+      - name: Finished goals archive themselves
+        run: node tests/goal-archive.js "$RUNNER_TEMP/old.html"
       - name: Design rules (sizes, weights, no gradients or emojis, 12px corners, 4pt grid, one filled button)
         run: node tests/style-rules.js
       - name: Version was bumped (needed for phones to pick up the update)
