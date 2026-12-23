@@ -347,6 +347,20 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
 .nbrow.done .nbname, .nbrow.done .nbqty { color: var(--muted); text-decoration: line-through; }
 .pacts { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
 .nbfill { display: none; }
+.phead .ptop { align-items: center; } .phead .ptop h2 { flex: 1; min-width: 0; }
+.ptick { margin-left: -8px; } .ptick span { border-radius: 8px; }
+.ptick[aria-pressed="true"] span { background: var(--accent); border-color: var(--accent); }
+.ptick[aria-pressed="true"] span::after { content: ""; width: 12px; height: 6px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-2px) rotate(-45deg); }
+.pstar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; color: var(--muted); cursor: pointer; }
+.pstar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.pstar[aria-pressed="true"] { color: var(--accent-text); } .pstar[aria-pressed="true"] svg { fill: currentColor; }
+.tstar svg { width: 16px; height: 16px; fill: currentColor; margin-right: 4px; vertical-align: -2px; }
+.prows { margin-top: 12px; } .nbrow .nbbox { margin-left: -8px; margin-right: -4px; }
+.parow { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 4px 8px 4px 16px; border-top: 1px solid var(--line); } .parow:first-child { border-top: 0; }
+.pabody { padding: 0 16px 8px; } .pabody ul { list-style: none; margin: 0; padding: 0; }
+.pabody li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 17px; }
+.pabody li small { display: block; font-size: 13px; color: var(--muted); } .pabody li b { font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; line-height: 24px; }
+.pabody li.miss b { color: var(--warn); font-weight: 600; } .pabody .hint { margin-bottom: 8px; } .nbedit.warn { color: var(--warn); }
 #pl-n { font-family: inherit; font-size: 17px; min-height: 84px; }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .two-col label, .two-col input { min-width: 0; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent-text); box-shadow: var(--shadow); }
@@ -462,7 +476,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---------- State ----------
-  const VERSION = "v1.15.0-web";
+  const VERSION = "v1.16.0-web";
   const ISSUES = "https://github.com/belipede/ascend-web/issues";
   const EMPTY = () => ({ v: 1, goals: [], habits: [], tasks: [], logs: {}, entries: [], opens: {}, trialStart: null, savedAt: 0 });
   let FB = { col: null, list: [], open: false, kind: "bug", text: "", sent: "", err: "" };
@@ -578,6 +592,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       if (l.to === l.from) delete l.to;
       if ("note" in l && !(typeof l.note === "string" && l.note.length <= 500)) delete l.note;
       if ("made" in l && !isDay(l.made)) delete l.made;
+      if (l.star !== true) delete l.star;
+      if ("doneOn" in l && !isDay(l.doneOn)) delete l.doneOn;
       l.items = (Array.isArray(l.items) ? l.items : []).filter(i => obj(i) && typeof i.name === "string" && i.name.trim());
       for (const [m, i] of l.items.entries()) {
         i.name = i.name.trim().slice(0, 80);
@@ -587,6 +603,8 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
         if (!(Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 999)) i.qty = 1;
         if ("note" in i && !(typeof i.note === "string" && i.note.length <= 140)) delete i.note;
         if (typeof i.done !== "boolean") delete i.done;
+        // got = how many are packed (from v1.16). If it disagrees with the tick, an older version changed the tick, so the tick wins.
+        if ("got" in i && (!(Number.isInteger(i.got) && i.got >= 0 && i.got <= 999) || (i.got >= i.qty) !== !!i.done)) delete i.got;
       }
     }
     return pk;
@@ -2007,14 +2025,23 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   const packListOf = iid => S.pack?.lists.find(l => l.items.some(i => i.id === iid));
   const packItem = iid => packListOf(iid)?.items.find(i => i.id === iid);
   // Lists in trip order: ones still to come (soonest first), then undated, then past trips (latest first).
+  // Starred lists come before the rest, in that same order. Finished lists are in the archive instead.
+  const packGot = i => i.got ?? (i.done ? i.qty : 0);
+  function setGot(i, n) {
+    n = Math.min(999, Math.max(0, n));
+    if (n) i.got = n; else delete i.got;
+    if (n >= i.qty) i.done = true; else delete i.done;
+  }
+  const packArchive = () => (S.pack?.lists || []).filter(l => l.doneOn).sort((a, b) => !!b.star - !!a.star || (a.doneOn < b.doneOn ? 1 : a.doneOn > b.doneOn ? -1 : 0));
   function packOrder() {
-    const t = today(), L = S.pack?.lists || [], end = l => l.to || l.from;
+    const t = today(), L = (S.pack?.lists || []).filter(l => !l.doneOn), end = l => l.to || l.from;
     const up = L.filter(l => l.from && end(l) >= t).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
     const none = L.filter(l => !l.from);
     const past = L.filter(l => l.from && end(l) < t).sort((a, b) => end(a) < end(b) ? 1 : end(a) > end(b) ? -1 : 0);
-    return [...up, ...none, ...past];
+    const all = [...up, ...none, ...past];
+    return [...all.filter(l => l.star), ...all.filter(l => !l.star)];
   }
-  const packCur = () => packList(uiPrefs.pk) || packOrder()[0] || null;
+  const packCur = () => packOrder().find(l => l.id === uiPrefs.pk) || packOrder()[0] || null;
   function packWhen(l) {
     if (!l.from) return "";
     const t = today(), d = daysBetween(t, l.from), n = l.to ? daysBetween(l.from, l.to) + 1 : 1;
@@ -2035,24 +2062,36 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   // lined paper with a red margin, handwriting, a taped-in remarks note and ink ticks.
   function packRow(i) {
     return `<div class="nbrow${i.done ? " done" : ""}"><button type="button" class="nbbox" aria-pressed="${!!i.done}" aria-label="${esc(i.name)}, ${i.done ? "packed" : "not packed"}. Tap to change." data-act="packTick" data-id="${i.id}"><span aria-hidden="true"></span></button>
-      <button type="button" class="nbitem" data-act="openForm" data-form="pitem:${i.id}" aria-label="Change ${esc(i.name)}"><span class="nbname">${esc(i.name)}</span>${i.qty > 1 ? `<span class="nbqty">×${i.qty}</span>` : ""}${i.note ? `<span class="nbnote">${esc(i.note)}</span>` : ""}</button></div>`;
+      <button type="button" class="nbitem" data-act="openForm" data-form="pitem:${i.id}" aria-label="Change ${esc(i.name)}"><span class="nbname">${esc(i.name)}</span>${i.qty > 1 ? `<span class="nbqty">×${i.qty}</span>` : ""}${i.note ? `<span class="nbnote">${esc(i.note)}</span>` : ""}</button>
+      <div class="qstep" role="group" aria-label="${esc(i.name)}: ${packGot(i)} of ${i.qty} packed"><button type="button" data-act="packStep" data-id="${i.id}" data-v="-1" aria-label="One less ${esc(i.name)}" ${packGot(i) <= 0 ? "disabled" : ""}>−</button><b>${packGot(i)}</b><button type="button" data-act="packStep" data-id="${i.id}" data-v="1" aria-label="One more ${esc(i.name)}" ${packGot(i) >= 999 ? "disabled" : ""}>+</button></div></div>`;
+  }
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+  const starBtn = l => `<button type="button" class="pstar" aria-pressed="${!!l.star}" aria-label="Star ${esc(l.title)}" data-act="packStar" data-id="${l.id}">${STAR}</button>`;
+  const listTick = l => `<button type="button" class="nbbox ptick" aria-pressed="${!!l.doneOn}" aria-label="${esc(l.title)}, ${l.doneOn ? "done. Tap to bring it back" : "not done. Tap when you are done with this list"}." data-act="packDone" data-id="${l.id}"><span aria-hidden="true"></span></button>`;
+  function renderPackArchive() {
+    const A = packArchive(); if (!A.length) return "";
+    let h = `<button type="button" class="fold" data-act="togglePackArchive" aria-expanded="${!!ui.packArch}">Done lists (${A.length}) ${ui.packArch ? "⌃" : "›"}</button>`;
+    if (!ui.packArch) return h;
+    return h + `<div class="list parch">${A.map(l => {
+      const n = l.items.length, d = l.items.filter(i => i.done).length, open = ui.packPeek === l.id;
+      return `<div class="parow">${listTick(l)}<button type="button" class="nbitem" data-act="packPeek" data-id="${l.id}" aria-expanded="${open}"><span class="nbname">${esc(l.title)}</span><span class="nbnote">${l.from ? shortDay(l.from) + (l.to ? "–" + shortDay(l.to) : "") : `Done ${shortDay(l.doneOn)}`}${n ? ` · ${d} of ${n} packed` : ""}</span></button>${starBtn(l)}</div>${open ? `<div class="pabody">${l.note ? `<p class="hint">${esc(l.note).replace(/\n/g, "<br>")}</p>` : ""}${n ? `<ul>${l.items.map(i => `<li${i.done ? "" : ' class="miss"'}><span>${esc(i.name)}${i.note ? `<small>${esc(i.note)}</small>` : ""}</span><b>${packGot(i)} of ${i.qty}</b></li>`).join("")}</ul>` : `<p class="hint">No items on this list.</p>`}<div class="pacts"><button type="button" class="nbedit" data-act="packCopy" data-id="${l.id}">Copy for another trip</button><button type="button" class="nbedit warn" data-act="packDel" data-id="${l.id}">Delete</button></div></div>` : ""}`; }).join("")}</div>`;
   }
   function renderPack() {
     const L = packOrder(), cur = packCur();
-    if (!L.length) return `<div class="nb"><section class="nbpage nbempty"><p class="nbh">Start a packing list</p><p class="nbtxt">One page per trip, camp or outing, with its dates and remarks. Write what to bring and how many, then tick things off as they go in the bag.</p><button type="button" class="nbbtn" data-act="openForm" data-form="plist">+ New packing list</button><div class="nbfill" aria-hidden="true"></div></section></div>`;
+    if (!L.length) return `<div class="nb"><section class="nbpage nbempty"><p class="nbh">Start a packing list</p><p class="nbtxt">One page per trip, camp or outing, with its dates and remarks. Write what to bring and how many, then tick things off as they go in the bag.</p><button type="button" class="nbbtn" data-act="openForm" data-form="plist">+ New packing list</button><div class="nbfill" aria-hidden="true"></div></section>${renderPackArchive()}</div>`;
     const t = today();
-    let h = `<div class="nb"><div class="ptabs" role="tablist" aria-label="Packing lists">${L.map((l, k) => { const n = l.items.length, d = l.items.filter(i => i.done).length, on = l === cur; return `<button type="button" role="tab" aria-selected="${on}" data-act="packSel" data-id="${l.id}" class="c${k % 4}${l.from && (l.to || l.from) < t ? " past" : ""}"><b>${esc(l.title)}</b><small>${l.from ? shortDay(l.from) + (l.to ? "–" + shortDay(l.to) : "") : "No date"}${n ? ` · ${d}/${n}` : ""}</small></button>`; }).join("")}<button type="button" class="padd" data-act="openForm" data-form="plist" aria-label="New packing list">+ New</button></div>`;
+    let h = `<div class="nb"><div class="ptabs" role="tablist" aria-label="Packing lists">${L.map((l, k) => { const n = l.items.length, d = l.items.filter(i => i.done).length, on = l === cur; return `<button type="button" role="tab" aria-selected="${on}" data-act="packSel" data-id="${l.id}" class="c${k % 4}${l.from && (l.to || l.from) < t ? " past" : ""}"><b>${l.star ? `<i class="tstar">${STAR}</i><span class="sr" hidden>Starred </span>` : ""}${esc(l.title)}</b><small>${l.from ? shortDay(l.from) + (l.to ? "–" + shortDay(l.to) : "") : "No date"}${n ? ` · ${d}/${n}` : ""}</small></button>`; }).join("")}<button type="button" class="padd" data-act="openForm" data-form="plist" aria-label="New packing list">+ New</button></div>`;
     const n = cur.items.length, d = cur.items.filter(i => i.done).length, pct = n ? Math.round(d / n * 100) : 0;
-    h += `<section class="nbpage phead"><div class="ptop"><h2>${esc(cur.title)}</h2><button type="button" class="nbedit" data-act="openForm" data-form="plist:${cur.id}">Edit</button></div>
+    h += `<section class="nbpage phead"><div class="ptop">${listTick(cur)}<h2>${esc(cur.title)}</h2>${starBtn(cur)}<button type="button" class="nbedit" data-act="openForm" data-form="plist:${cur.id}">Edit</button></div>
       ${cur.from ? `<p class="pwhen">${packWhen(cur)}</p>` : ""}
       ${cur.note ? `<div class="pnote"><i class="tape" aria-hidden="true"></i>${esc(cur.note).replace(/\n/g, "<br>")}</div>` : ""}
       ${n ? `<p class="nbprog"><span><b class="kv">${d} of ${n}</b> packed</span><span class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="Packed"><i style="width:${pct}%"></i></span></p>` : ""}
       <form class="nbadd" data-form="packquick"><span aria-hidden="true">+</span><label for="pq" style="flex:1"><span class="sr" hidden>Add to ${esc(cur.title)}</span><input id="pq" name="q" placeholder="socks x5, the thin ones" maxlength="200" autocomplete="off" enterkeyhint="done"></label><button class="nbbtn" type="submit">Add</button></form>`;
-    const todo = cur.items.filter(i => !i.done), done = cur.items.filter(i => i.done);
+    const done = cur.items.filter(i => i.done);
     if (!n) h += `<p class="nbtxt nbhint">Nothing on this page yet. Write above, like "t-shirts x4" or "charger, the long cable". Tap an item to change it.</p>`;
-    if (todo.length) h += `<p class="nbh">To pack <small>${todo.length}</small></p>${todo.map(packRow).join("")}`;
-    if (done.length) h += `<p class="nbh">Packed <small>${done.length}</small></p>${done.map(packRow).join("")}`;
-    h += `<div class="pacts">${done.length ? `<button type="button" class="nbedit" data-act="packReset">Untick all</button>` : ""}${n ? `<button type="button" class="nbedit" data-act="packCopy">Copy for another trip</button>` : ""}</div><div class="nbfill" aria-hidden="true"></div></section></div>`;
+    // Rows stay where they are when packed, so tapping + twice never lands on a different item.
+    if (n) h += `<div class="prows">${cur.items.map(packRow).join("")}</div>`;
+    h += `<div class="pacts">${cur.items.some(i => packGot(i)) ? `<button type="button" class="nbedit" data-act="packReset">Reset to 0</button>` : ""}${n ? `<button type="button" class="nbedit" data-act="packCopy" data-id="${cur.id}">Copy for another trip</button>` : ""}</div><div class="nbfill" aria-hidden="true"></div></section>${renderPackArchive()}</div>`;
     return h;
   }
   function packListForm(l) {
@@ -2065,13 +2104,11 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
   }
   function packItemForm(i) {
     const e = !!i; i = i || { name: "", qty: 1 };
-    const pill = (name, cur, opts) => `<input type="hidden" name="${name}" value="${cur ?? ""}"><div class="pills" role="radiogroup">${opts.map(([k, n]) => `<button type="button" role="radio" aria-checked="${String(k) === String(cur ?? "")}" data-act="pickIn" data-name="${name}" data-id="${k}">${n}</button>`).join("")}</div>`;
     const l = e ? packListOf(i.id) : packCur();
     return `<h2>${e ? "Edit item" : "Add item"}</h2><p class="hint">${esc(l?.title || "")}</p><form class="card" data-form="pitem" ${e ? `data-id="${i.id}"` : "data-autofocus"}>
       <label for="pi-n">Item<input id="pi-n" name="name" value="${esc(i.name)}" maxlength="80" autocomplete="off" required placeholder="e.g. T-shirts"></label>
-      <label for="pi-q">Qty<input id="pi-q" name="qty" type="number" inputmode="numeric" min="1" max="999" step="1" value="${i.qty || 1}"></label>
+      <div class="two-col"><label for="pi-q">How many to bring<input id="pi-q" name="qty" type="number" inputmode="numeric" min="1" max="999" step="1" value="${i.qty || 1}"></label>${e ? `<label for="pi-g">Packed so far<input id="pi-g" name="got" type="number" inputmode="numeric" min="0" max="999" step="1" value="${packGot(i)}"></label>` : ""}</div>
       <label for="pi-o">Remarks (optional)<input id="pi-o" name="note" value="${esc(i.note || "")}" maxlength="140" placeholder="e.g. the thin ones, borrow from Ris" autocomplete="off"></label>
-      ${e ? `<div class="pickrow"><span class="hint">Packed?</span>${pill("done", i.done ? 1 : 0, [[0, "Not yet"], [1, "Packed"]])}</div>` : ""}
       <div class="btns"><button class="btn" type="submit">${e ? "Save" : "Add"}</button><button class="btn ghost" type="button" data-act="closeForm">Cancel</button>${e ? `<button class="btn ghost" type="button" data-act="packItemDel" data-id="${i.id}" style="color:var(--warn)">Remove</button>` : ""}</div></form>`;
   }
 
@@ -2353,15 +2390,27 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
     goCrave() { tab = "tasks"; uiPrefs.tv = "crave"; saveUiPrefs(); ui.cw = sumWeek(today()); window.scrollTo(0, 0); },
     craveWeek(id) { ui.cw = id; },
     packSel(id) { if (packList(id)) { uiPrefs.pk = id; saveUiPrefs(); } },
-    packTick(id) { const i = packItem(id); if (!i) return; if (i.done) delete i.done; else i.done = true; save(); },
-    packReset() { const l = packCur(); if (!l) return; const was = l.items.filter(i => i.done); was.forEach(i => delete i.done); save(); toast(`Unticked ${was.length} item${was.length === 1 ? "" : "s"} in ${esc(l.title)}`, () => { was.forEach(i => i.done = true); save(); }); },
-    packCopy() {
-      const l = packCur(); if (!l) return;
+    packTick(id) { const i = packItem(id); if (!i) return; setGot(i, i.done ? 0 : i.qty); save(); },
+    packStep(id, el) { const i = packItem(id); if (!i) return; setGot(i, packGot(i) + (Number(el.dataset.v) || 0)); save(); },
+    packStar(id) { const l = packList(id); if (!l) return; if (!l.doneOn) { uiPrefs.pk = id; saveUiPrefs(); } if (l.star) delete l.star; else l.star = true; save(); },
+    packDone(id) {
+      const l = packList(id); if (!l) return;
+      const was = l.doneOn, sel = uiPrefs.pk, back = () => { if (was) l.doneOn = was; else delete l.doneOn; uiPrefs.pk = sel; saveUiPrefs(); save(); };
+      if (was) { delete l.doneOn; uiPrefs.pk = l.id; saveUiPrefs(); window.scrollTo(0, 0); }
+      else l.doneOn = today();
+      ui.packPeek = null; save();
+      toast(was ? `${esc(l.title)} is back in your lists` : `${esc(l.title)} is done. Find it under Done lists.`, back);
+    },
+    togglePackArchive() { ui.packArch = !ui.packArch; },
+    packPeek(id) { ui.packPeek = ui.packPeek === id ? null : id; },
+    packReset() { const l = packCur(); if (!l) return; const was = l.items.filter(i => packGot(i)).map(i => [i, packGot(i)]); was.forEach(([i]) => setGot(i, 0)); save(); toast(`Reset ${was.length} item${was.length === 1 ? "" : "s"} in ${esc(l.title)} to 0`, () => { was.forEach(([i, n]) => setGot(i, n)); save(); }); },
+    packCopy(id) {
+      const l = packList(id) || packCur(); if (!l) return; const sel = uiPrefs.pk; window.scrollTo(0, 0);
       const c = { id: uid(), title: `${l.title} (copy)`.slice(0, 80), made: today(), items: l.items.map(i => ({ id: uid(), name: i.name, qty: i.qty, ...(i.note ? { note: i.note } : {}) })) };
       pk().lists.push(c); uiPrefs.pk = c.id; saveUiPrefs(); save();
-      toast(`Copied ${esc(l.title)}. Set the new dates with Edit.`, () => { S.pack.lists = S.pack.lists.filter(x => x !== c); uiPrefs.pk = l.id; saveUiPrefs(); save(); });
+      toast(`Copied ${esc(l.title)}. Set the new dates with Edit.`, () => { S.pack.lists = S.pack.lists.filter(x => x !== c); uiPrefs.pk = sel; saveUiPrefs(); save(); });
     },
-    packDel(id) { const L = S.pack?.lists || [], n = L.findIndex(x => x.id === id); if (n < 0) return; const [l] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(l.title)}`, () => { S.pack.lists.splice(n, 0, l); uiPrefs.pk = l.id; saveUiPrefs(); save(); }); },
+    packDel(id) { const L = S.pack?.lists || [], n = L.findIndex(x => x.id === id); if (n < 0) return; const [l] = L.splice(n, 1); ui.form = null; save(); toast(`Deleted ${esc(l.title)}`, () => { S.pack.lists.splice(n, 0, l); if (!l.doneOn) uiPrefs.pk = l.id; saveUiPrefs(); save(); }); },
     packItemDel(id) { const l = packListOf(id); if (!l) return; const n = l.items.findIndex(x => x.id === id), [i] = l.items.splice(n, 1); ui.form = null; save(); toast(`Removed ${esc(i.name)}`, () => { l.items.splice(n, 0, i); save(); }); },
     craveGot(id, el) { const c = S.cravings?.list.find(x => x.id === id); if (!c) return; const was = c.got; c.got = el.dataset.v; save(); toast(c.got === "skip" ? `Let go of ${esc(c.name)}` : `Had ${esc(c.name)}`, () => { if (was) c.got = was; else delete c.got; save(); }); },
     craveAgain(id) { const o = S.cravings?.list.find(x => x.id === id); if (!o) return; const c = logCrave(o.name, { cat: o.cat }); toast(`Logged ${esc(c.name)}`, () => { S.cravings.list = S.cravings.list.filter(x => x !== c); save(); }); },
@@ -2689,7 +2738,7 @@ button.rowmain:active, button.linkish:active, nav.tabs button:active { transform
       i.name = name;
       const q = Math.round(Number(fd.get("qty"))); i.qty = q >= 1 && q <= 999 ? q : 1;
       const note = String(fd.get("note") || "").trim().slice(0, 140); if (note) i.note = note; else delete i.note;
-      if (fd.get("done") === "1") i.done = true; else delete i.done;
+      if (old) setGot(i, Math.round(Number(fd.get("got"))) || 0);
       if (!old) l.items.push(i);
       S.started = true; ui.form = null; ui.draft = null; save(); render();
       return;
